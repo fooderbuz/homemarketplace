@@ -1,0 +1,699 @@
+import 'package:flutter/material.dart';
+import '../models/marketplace_models.dart';
+
+class AppImages {
+  AppImages._();
+
+  static const String sourdough = 'assets/images/products/sourdough-loaf.jpg';
+  static const String mug = 'assets/images/products/stoneware-mug.jpg';
+  static const String jam = 'assets/images/products/berry-fig-jam.jpg';
+  static const String candle = 'assets/images/products/beeswax-candle.jpg';
+  static const String tote = 'assets/images/products/linen-tote.jpg';
+  static const String meal = 'assets/images/products/home-cooked-meal.jpg';
+  static const String makerAvatar = 'assets/images/avatars/elena-morales.jpg';
+}
+
+class AppState extends ChangeNotifier {
+  // User / Auth state
+  bool isSignedIn = false;
+  String userName = 'Meera Nair';
+  String userEmail = 'meera.nair@bengaluru.in';
+  String deliveryAddress = '248, 100 Feet Rd, Indiranagar';
+  String deliveryCityPin = 'Bengaluru, Karnataka 560038';
+
+  // Location & Feed filter state
+  String selectedCity = 'Bengaluru';
+  String selectedArea = 'Indiranagar';
+  String selectedRadius = '3 km';
+  String? activeCategoryFilter;
+  bool showSavedOnly = false;
+
+  // Vendor shop status
+  bool vendorShopOpen = true;
+  String vendorShopName = 'Hearth & Crumb';
+  String vendorCity = 'Bengaluru';
+  String vendorPincode = '560038';
+  String vendorStreet = '100 Feet Road, Indiranagar';
+  int vendorRangeKm = 5;
+  String vendorUpiId = 'hearthcrumb@okaxis';
+
+  // Saved & Followed IDs
+  final Set<String> savedItemIds = {'item-sourdough'};
+  final Set<String> followedVendorIds = {};
+
+  final List<Neighborhood> neighborhoods = const [
+    Neighborhood(name: 'Indiranagar', pincode: '560038', activeMakers: 18, distanceKm: 0.8),
+    Neighborhood(name: 'Koramangala', pincode: '560034', activeMakers: 24, distanceKm: 2.2),
+    Neighborhood(name: 'Jayanagar', pincode: '560011', activeMakers: 31, distanceKm: 4.5),
+    Neighborhood(name: 'HSR Layout', pincode: '560102', activeMakers: 15, distanceKm: 5.1),
+    Neighborhood(name: 'Malleshwaram', pincode: '560003', activeMakers: 19, distanceKm: 7.8),
+  ];
+
+  final List<CategoryInfo> categories = const [
+    CategoryInfo(
+      id: 'baked-goods',
+      name: 'Baked Goods',
+      department: ItemDepartment.food,
+      itemCount: 14,
+      imageUrl: AppImages.sourdough,
+    ),
+    CategoryInfo(
+      id: 'ceramics',
+      name: 'Ceramics',
+      department: ItemDepartment.craft,
+      itemCount: 11,
+      imageUrl: AppImages.mug,
+    ),
+    CategoryInfo(
+      id: 'jams-pantry',
+      name: 'Jams & Pantry',
+      department: ItemDepartment.food,
+      itemCount: 9,
+      imageUrl: AppImages.jam,
+    ),
+    CategoryInfo(
+      id: 'candles-soaps',
+      name: 'Candles & Soaps',
+      department: ItemDepartment.craft,
+      itemCount: 12,
+      imageUrl: AppImages.candle,
+    ),
+    CategoryInfo(
+      id: 'textiles-bags',
+      name: 'Textiles & Bags',
+      department: ItemDepartment.craft,
+      itemCount: 7,
+      imageUrl: AppImages.tote,
+    ),
+    CategoryInfo(
+      id: 'home-meals',
+      name: 'Home Meals',
+      department: ItemDepartment.food,
+      itemCount: 6,
+      imageUrl: AppImages.meal,
+    ),
+  ];
+
+  final List<Vendor> vendors = const [
+    Vendor(
+      id: 'vendor-hearth',
+      name: 'Hearth & Crumb',
+      ownerName: 'Ananya Rao',
+      tagline: 'Home Baker & Pantry',
+      bio: 'Small-batch sourdough, seasonal fruit preserves, and weekend bakes made fresh in Indiranagar, Bengaluru.',
+      area: 'Indiranagar',
+      pincode: '560038',
+      distanceKm: 0.8,
+      deliveryRangeKm: 5,
+      rating: 4.9,
+      reviewCount: 142,
+      verified: true,
+      avatarUrl: AppImages.makerAvatar,
+      kitchenInfo: 'FSSAI Reg #21224089001421 · Naturally fermented bakes · Pickup 3–6 PM daily.',
+    ),
+    Vendor(
+      id: 'vendor-clay',
+      name: 'Clay & Kiln',
+      ownerName: 'Karthik Hegde',
+      tagline: 'Stoneware & Ceramics Studio',
+      bio: 'Wheel-thrown stoneware mugs, bowls, and weekend beginner pottery workshops in Indiranagar & Koramangala.',
+      area: 'Indiranagar',
+      pincode: '560038',
+      distanceKm: 1.4,
+      deliveryRangeKm: 10,
+      rating: 5.0,
+      reviewCount: 89,
+      verified: true,
+      avatarUrl: AppImages.makerAvatar,
+      kitchenInfo: 'Food-safe lead-free glazes · Electric kiln fired at 1220°C.',
+    ),
+    Vendor(
+      id: 'vendor-pantry',
+      name: 'Indira Pantry',
+      ownerName: 'Lakshmi Rao',
+      tagline: 'Small-Batch Preserves',
+      bio: 'Hand-cooked berry jams, pickles, and chutneys without artificial preservatives.',
+      area: 'Indiranagar',
+      pincode: '560038',
+      distanceKm: 1.9,
+      deliveryRangeKm: 5,
+      rating: 4.8,
+      reviewCount: 64,
+      verified: true,
+      avatarUrl: AppImages.makerAvatar,
+      kitchenInfo: 'FSSAI Certified Home Kitchen · Glass-jar zero-plastic packaging.',
+    ),
+    Vendor(
+      id: 'vendor-meadow',
+      name: 'Meadow Apiary',
+      ownerName: 'Rohan Kulkarni',
+      tagline: 'Raw Honey & Beeswax Crafts',
+      bio: 'Hand-poured pure beeswax pillar candles and raw multiflora honey from Karnataka farms.',
+      area: 'Indiranagar',
+      pincode: '560038',
+      distanceKm: 1.2,
+      deliveryRangeKm: 10,
+      rating: 4.9,
+      reviewCount: 51,
+      verified: true,
+      avatarUrl: AppImages.makerAvatar,
+      kitchenInfo: '100% pure cotton wicks · Zero paraffin or synthetic fragrance.',
+    ),
+  ];
+
+  final List<MarketplaceItem> items = [
+    const MarketplaceItem(
+      id: 'item-sourdough',
+      title: 'Country Sourdough Loaf',
+      category: 'Baked Goods',
+      department: ItemDepartment.food,
+      vendorId: 'vendor-hearth',
+      vendorName: 'Hearth & Crumb',
+      distanceKm: 0.8,
+      priceInr: 320,
+      rating: 4.9,
+      reviewCount: 34,
+      stock: 6,
+      weightOrSpec: '900g whole loaf',
+      description:
+          'Naturally leavened 24-hour fermented country loaf baked in a cast-iron Dutch oven. Crisp caramelized crust with an open, tangy crumb.',
+      ingredientsOrCare:
+          'Organic unbleached bread flour, stone-ground whole wheat, filtered water, sea salt.',
+      imageUrl: AppImages.sourdough,
+      pickupToday: true,
+    ),
+    const MarketplaceItem(
+      id: 'item-mug',
+      title: 'Speckled Stoneware Mug',
+      category: 'Ceramics',
+      department: ItemDepartment.craft,
+      vendorId: 'vendor-clay',
+      vendorName: 'Clay & Kiln',
+      distanceKm: 1.4,
+      priceInr: 650,
+      rating: 5.0,
+      reviewCount: 22,
+      stock: 4,
+      weightOrSpec: '12 oz · Natural clay glaze',
+      description:
+          'Hand-thrown speckled stoneware mug finished with a satin food-safe oatmeal glaze. Microwave and dishwasher safe.',
+      ingredientsOrCare:
+          'High-fired stoneware clay, lead-free mineral glaze. Hand wash recommended.',
+      imageUrl: AppImages.mug,
+      pickupToday: true,
+    ),
+    const MarketplaceItem(
+      id: 'item-jam',
+      title: 'Berry & Fig Jam',
+      category: 'Jams & Pantry',
+      department: ItemDepartment.food,
+      vendorId: 'vendor-pantry',
+      vendorName: 'Indira Pantry',
+      distanceKm: 1.9,
+      priceInr: 240,
+      rating: 4.8,
+      reviewCount: 19,
+      stock: 9,
+      weightOrSpec: '250g glass jar',
+      description:
+          'Slow-simmered Mahabaleshwar strawberries and fresh figs with organic cane sugar and lemon zest.',
+      ingredientsOrCare:
+          'Strawberries, fresh figs, raw cane sugar, lemon juice, chia seeds.',
+      imageUrl: AppImages.jam,
+      pickupToday: true,
+    ),
+    const MarketplaceItem(
+      id: 'item-candle',
+      title: 'Beeswax Candle',
+      category: 'Candles & Soaps',
+      department: ItemDepartment.craft,
+      vendorId: 'vendor-meadow',
+      vendorName: 'Meadow Apiary',
+      distanceKm: 1.2,
+      priceInr: 420,
+      rating: 4.9,
+      reviewCount: 27,
+      stock: 8,
+      weightOrSpec: 'Unscented · 30 hr burn',
+      description:
+          'Hand-poured 100% pure golden beeswax pillar candle with a braided cotton wick and subtle natural honey aroma.',
+      ingredientsOrCare:
+          'Pure filtered Karnataka beeswax, braided unbleached cotton wick.',
+      imageUrl: AppImages.candle,
+      pickupToday: false,
+    ),
+    const MarketplaceItem(
+      id: 'item-tote',
+      title: 'Linen Bread Tote',
+      category: 'Textiles & Bags',
+      department: ItemDepartment.craft,
+      vendorId: 'vendor-hearth',
+      vendorName: 'Hearth & Crumb',
+      distanceKm: 0.8,
+      priceInr: 550,
+      rating: 5.0,
+      reviewCount: 15,
+      stock: 5,
+      weightOrSpec: 'Washable · Heavyweight linen',
+      description:
+          'Hand-stitched breathable linen drawstring bag tailored to keep artisan loaves fresh on the counter.',
+      ingredientsOrCare:
+          '100% unbleached European flax linen. Cold wash and line dry.',
+      imageUrl: AppImages.tote,
+      pickupToday: true,
+    ),
+  ];
+
+  final List<MarketplaceService> services = const [
+    MarketplaceService(
+      id: 'service-pottery',
+      title: 'Weekend Pottery Workshop',
+      vendorId: 'vendor-clay',
+      vendorName: 'Clay & Kiln Studio',
+      area: 'Indiranagar',
+      distanceKm: 1.4,
+      rangeKm: 5,
+      priceInr: 850,
+      homeVisitExtraInr: 150,
+      rating: 4.9,
+      reviewCount: 28,
+      durationLabel: '2-hour guided session',
+      slotsLeftLabel: '3 SLOTS THIS WEEKEND',
+      timeSlots: ['Sat 10 AM', 'Sat 3 PM', 'Sun 11 AM'],
+      includedDetails:
+          'Hands-on wheel-throwing session for beginners. Includes stoneware clay, apron, glazing, and kiln firing for 2 mugs or bowls.',
+      imageUrl: AppImages.mug,
+    ),
+  ];
+
+  final List<CartEntry> cart = [
+    CartEntry(
+      id: 'item-sourdough',
+      title: 'Country Sourdough Loaf',
+      subtitle: '900g whole loaf · Ready 3–6 PM',
+      vendorId: 'vendor-hearth',
+      vendorName: 'Hearth & Crumb',
+      vendorDistanceKm: 0.8,
+      isDelivery: false,
+      deliveryFeeInr: 0,
+      unitPriceInr: 320,
+      imageUrl: AppImages.sourdough,
+      quantity: 1,
+    ),
+    CartEntry(
+      id: 'item-mug',
+      title: 'Speckled Stoneware Mug',
+      subtitle: '12 oz · Natural clay glaze',
+      vendorId: 'vendor-clay',
+      vendorName: 'Clay & Kiln',
+      vendorDistanceKm: 1.4,
+      isDelivery: true,
+      deliveryFeeInr: 40,
+      unitPriceInr: 650,
+      imageUrl: AppImages.mug,
+      quantity: 1,
+    ),
+  ];
+
+  final List<OrderRecord> orders = [
+    OrderRecord(
+      id: 'HH-4821',
+      summary: 'Country Sourdough Loaf + Speckled Stoneware Mug',
+      customerName: 'Meera Nair',
+      customerArea: '248, 100 Feet Rd, Indiranagar',
+      paymentMethod: 'Visa · 4242',
+      totalInr: 1010,
+      timeLabel: 'Today, 4:15 PM',
+      status: 'IN TRANSIT',
+      completedSteps: 2,
+    ),
+    OrderRecord(
+      id: 'HM-2041',
+      summary: '2× Country Sourdough Loaf',
+      customerName: 'Meera Nair',
+      customerArea: 'Indiranagar (1.2 km)',
+      paymentMethod: 'UPI Paid',
+      totalInr: 640,
+      timeLabel: '10:25 AM',
+      status: 'PREPARING',
+      completedSteps: 1,
+    ),
+    OrderRecord(
+      id: 'HM-2039',
+      summary: 'Wild Berry Jam + Beeswax Candle',
+      customerName: 'Rohan Kulkarni',
+      customerArea: 'Koramangala (3.4 km)',
+      paymentMethod: 'UPI Paid',
+      totalInr: 670,
+      timeLabel: '9:40 AM',
+      status: 'OUT FOR DELIVERY',
+      completedSteps: 2,
+    ),
+  ];
+
+  final List<VendorApplication> vendorApplications = [
+    VendorApplication(
+      id: 'app-1',
+      shopName: 'Clay & Kiln Studio',
+      ownerName: 'Karthik Hegde',
+      category: 'Handmade Crafts',
+      area: 'Koramangala',
+      pincode: '560034',
+      rangeKm: 10,
+      badgeLabel: 'ID OK',
+      verificationSummary: 'Category: Handmade Crafts · Maker: Karthik Hegde · UPI Verified',
+      imageUrl: AppImages.mug,
+    ),
+    VendorApplication(
+      id: 'app-2',
+      shopName: "Amma's Pickle Pantry",
+      ownerName: 'Lakshmi Rao',
+      category: 'Homemade Food',
+      area: 'Jayanagar',
+      pincode: '560011',
+      rangeKm: 5,
+      badgeLabel: 'FSSAI',
+      verificationSummary: 'Category: Homemade Food · Maker: Lakshmi Rao · Certificate uploaded',
+      imageUrl: AppImages.jam,
+    ),
+  ];
+
+  // Computed getters
+  int get cartItemCount => cart.fold(0, (sum, e) => sum + e.quantity);
+  int get cartVendorCount => cart.map((e) => e.vendorId).toSet().length;
+  int get cartSubtotalInr => cart.fold(0, (sum, e) => sum + e.lineTotalInr);
+  int get cartDeliveryFeeInr {
+    final deliveryVendors = <String>{};
+    int fee = 0;
+    for (final entry in cart) {
+      if (entry.isDelivery && deliveryVendors.add(entry.vendorId)) {
+        fee += entry.deliveryFeeInr;
+      }
+    }
+    return fee;
+  }
+
+  int get cartTotalInr => cartSubtotalInr + cartDeliveryFeeInr;
+
+  OrderRecord get latestBuyerOrder => orders.first;
+
+  int get pendingKycCount =>
+      vendorApplications.where((app) => !app.approved).length;
+
+  int get totalApprovedMakers =>
+      48 + vendorApplications.where((app) => app.approved).length;
+
+  // Actions
+  void signIn({String? email}) {
+    isSignedIn = true;
+    if (email != null && email.trim().isNotEmpty) {
+      userEmail = email.trim();
+    }
+    notifyListeners();
+  }
+
+  void signOut() {
+    isSignedIn = false;
+    notifyListeners();
+  }
+
+  void setArea(String area, String radius) {
+    selectedArea = area;
+    selectedRadius = radius;
+    notifyListeners();
+  }
+
+  void setCategoryFilter(String? category) {
+    activeCategoryFilter = category;
+    notifyListeners();
+  }
+
+  void toggleSavedItem(String id) {
+    if (savedItemIds.contains(id)) {
+      savedItemIds.remove(id);
+    } else {
+      savedItemIds.add(id);
+    }
+    notifyListeners();
+  }
+
+  void toggleShowSavedOnly() {
+    showSavedOnly = !showSavedOnly;
+    notifyListeners();
+  }
+
+  void toggleFollowVendor(String vendorId) {
+    if (followedVendorIds.contains(vendorId)) {
+      followedVendorIds.remove(vendorId);
+    } else {
+      followedVendorIds.add(vendorId);
+    }
+    notifyListeners();
+  }
+
+  void addItemToCart(
+    MarketplaceItem item, {
+    required int quantity,
+    required bool isDelivery,
+  }) {
+    final existingIndex = cart.indexWhere(
+      (e) => e.id == item.id && e.isDelivery == isDelivery,
+    );
+    if (existingIndex >= 0) {
+      cart[existingIndex].quantity += quantity;
+    } else {
+      cart.add(
+        CartEntry(
+          id: item.id,
+          title: item.title,
+          subtitle: isDelivery
+              ? '${item.weightOrSpec} · Local delivery'
+              : '${item.weightOrSpec} · Ready 3–6 PM',
+          vendorId: item.vendorId,
+          vendorName: item.vendorName,
+          vendorDistanceKm: item.distanceKm,
+          isDelivery: isDelivery,
+          deliveryFeeInr: isDelivery ? item.deliveryFeeInr : 0,
+          unitPriceInr: item.priceInr,
+          imageUrl: item.imageUrl,
+          quantity: quantity,
+        ),
+      );
+    }
+    notifyListeners();
+  }
+
+  void bookServiceToCart(
+    MarketplaceService service, {
+    required int guests,
+    required bool homeVisit,
+    required String slot,
+  }) {
+    final unitPrice =
+        service.priceInr + (homeVisit ? service.homeVisitExtraInr : 0);
+    final entryId = '${service.id}-$slot-${homeVisit ? 'home' : 'studio'}';
+    final existingIndex = cart.indexWhere((e) => e.id == entryId);
+    if (existingIndex >= 0) {
+      cart[existingIndex].quantity += guests;
+    } else {
+      cart.add(
+        CartEntry(
+          id: entryId,
+          title: service.title,
+          subtitle: '$slot · ${homeVisit ? 'Home Visit' : 'At Studio'}',
+          vendorId: service.vendorId,
+          vendorName: service.vendorName,
+          vendorDistanceKm: service.distanceKm,
+          isDelivery: false,
+          deliveryFeeInr: 0,
+          unitPriceInr: unitPrice,
+          imageUrl: service.imageUrl,
+          quantity: guests,
+        ),
+      );
+    }
+    notifyListeners();
+  }
+
+  void updateCartQty(int index, int delta) {
+    if (index < 0 || index >= cart.length) return;
+    final next = cart[index].quantity + delta;
+    if (next <= 0) {
+      cart.removeAt(index);
+    } else {
+      cart[index].quantity = next;
+    }
+    notifyListeners();
+  }
+
+  void removeCartItem(int index) {
+    if (index < 0 || index >= cart.length) return;
+    cart.removeAt(index);
+    notifyListeners();
+  }
+
+  OrderRecord placeOrder({required String paymentMethod}) {
+    final total = cartTotalInr > 0 ? cartTotalInr : 1010;
+    final summary = cart.isNotEmpty
+        ? cart.map((e) => '${e.quantity}× ${e.title}').join(', ')
+        : 'Country Sourdough Loaf + Speckled Stoneware Mug';
+    final newOrder = OrderRecord(
+      id: 'HH-${4822 + orders.length}',
+      summary: summary,
+      customerName: userName,
+      customerArea: deliveryAddress,
+      paymentMethod: paymentMethod,
+      totalInr: total,
+      timeLabel: 'Today, 4:15 PM',
+      status: 'IN TRANSIT',
+      completedSteps: 2,
+    );
+    orders.insert(0, newOrder);
+    cart.clear();
+    notifyListeners();
+    return newOrder;
+  }
+
+  void advanceDeliveryStatus(String orderId) {
+    final idx = orders.indexWhere((o) => o.id == orderId);
+    if (idx < 0) return;
+    final order = orders[idx];
+    if (order.completedSteps < 3) {
+      order.completedSteps = 3;
+      order.status = 'DELIVERED';
+    } else {
+      order.completedSteps = 2;
+      order.status = 'IN TRANSIT';
+    }
+    notifyListeners();
+  }
+
+  void markVendorOrderReady(String orderId) {
+    final idx = orders.indexWhere((o) => o.id == orderId);
+    if (idx < 0) return;
+    orders[idx].status = 'OUT FOR DELIVERY';
+    orders[idx].completedSteps = 2;
+    notifyListeners();
+  }
+
+  void updateProfile({
+    required String name,
+    required String email,
+    required String address,
+    required String cityPin,
+  }) {
+    userName = name;
+    userEmail = email;
+    deliveryAddress = address;
+    deliveryCityPin = cityPin;
+    notifyListeners();
+  }
+
+  void updateVendorOnboarding({
+    required String shopName,
+    required String city,
+    required String pincode,
+    required String street,
+    required int rangeKm,
+    required String upiId,
+    required String category,
+  }) {
+    vendorShopName = shopName;
+    vendorCity = city;
+    vendorPincode = pincode;
+    vendorStreet = street;
+    vendorRangeKm = rangeKm;
+    vendorUpiId = upiId;
+    vendorApplications.insert(
+      0,
+      VendorApplication(
+        id: 'app-${DateTime.now().millisecondsSinceEpoch}',
+        shopName: shopName,
+        ownerName: userName,
+        category: category,
+        area: street.split(',').last.trim(),
+        pincode: pincode,
+        rangeKm: rangeKm,
+        badgeLabel: category == 'Homemade Food' ? 'FSSAI' : 'ID OK',
+        verificationSummary:
+            'Category: $category · Maker: $userName · UPI: $upiId',
+        imageUrl: AppImages.sourdough,
+      ),
+    );
+    notifyListeners();
+  }
+
+  void toggleVendorShopOpen() {
+    vendorShopOpen = !vendorShopOpen;
+    notifyListeners();
+  }
+
+  void addVendorProduct({
+    required String title,
+    required String category,
+    required ItemDepartment department,
+    required int priceInr,
+    required int stock,
+    required String description,
+    required int rangeKm,
+    required bool deliveryAvailable,
+    required String imageUrl,
+  }) {
+    final newItem = MarketplaceItem(
+      id: 'item-${DateTime.now().millisecondsSinceEpoch}',
+      title: title,
+      category: category,
+      department: department,
+      vendorId: 'vendor-hearth',
+      vendorName: vendorShopName,
+      distanceKm: 0.8,
+      priceInr: priceInr,
+      rating: 5.0,
+      reviewCount: 1,
+      stock: stock,
+      weightOrSpec: '$rangeKm km zone',
+      description: description,
+      ingredientsOrCare: description,
+      imageUrl: imageUrl,
+      pickupToday: true,
+      deliveryAvailable: deliveryAvailable,
+    );
+    items.insert(0, newItem);
+    notifyListeners();
+  }
+
+  void approveVendorApplication(String id) {
+    final idx = vendorApplications.indexWhere((a) => a.id == id);
+    if (idx < 0) return;
+    vendorApplications[idx].approved = true;
+    notifyListeners();
+  }
+
+  MarketplaceItem? findItemById(String id) {
+    for (final item in items) {
+      if (item.id == id) return item;
+    }
+    return items.isNotEmpty ? items.first : null;
+  }
+
+  Vendor findVendorById(String id) {
+    for (final v in vendors) {
+      if (v.id == id) return v;
+    }
+    return vendors.first;
+  }
+}
+
+class AppStateScope extends InheritedNotifier<AppState> {
+  const AppStateScope({
+    super.key,
+    required AppState state,
+    required super.child,
+  }) : super(notifier: state);
+
+  static AppState of(BuildContext context) {
+    final scope = context.dependOnInheritedWidgetOfExactType<AppStateScope>();
+    assert(scope != null, 'No AppStateScope found in widget tree');
+    return scope!.notifier!;
+  }
+}

@@ -1,0 +1,273 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Marketplace Admin Panel — Homemade</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'light-primary': '#003629',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#1B4D3E',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#50625B',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#D0E4DA',
+        'light-on-secondary-container': '#003629',
+        'light-tertiary': '#38270A',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFEEDA',
+        'light-on-tertiary-container': '#38270A',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F5BF22',
+        'light-on-background': '#1B1B1D',
+        'light-surface': '#F5BF22',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F5F3F5',
+        'light-surface-container': '#EFEDEF',
+        'light-surface-container-high': '#EAE7E9',
+        'light-surface-container-highest': '#E4E2E4',
+        'light-on-surface': '#1B1B1D',
+        'light-surface-variant': '#E1E2E9',
+        'light-on-surface-variant': '#44474C',
+        'light-outline': '#75777D',
+        'light-outline-variant': '#C5C6CD',
+        'dark-primary': '#B9C7E0',
+        'dark-on-primary': '#233144',
+        'dark-primary-container': '#334155',
+        'dark-on-primary-container': '#FFFFFF',
+        'dark-secondary': '#C2C6D1',
+        'dark-on-secondary': '#2C3139',
+        'dark-secondary-container': '#424750',
+        'dark-on-secondary-container': '#E4E2E4',
+        'dark-tertiary': '#DFC299',
+        'dark-on-tertiary': '#3F2D10',
+        'dark-tertiary-container': '#503D1E',
+        'dark-on-tertiary-container': '#FFEEDA',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#131315',
+        'dark-on-background': '#E4E2E4',
+        'dark-surface': '#131315',
+        'dark-surface-container-lowest': '#0E0E10',
+        'dark-surface-container-low': '#1B1B1D',
+        'dark-surface-container': '#1F1F21',
+        'dark-surface-container-high': '#2A2A2B',
+        'dark-surface-container-highest': '#343536',
+        'dark-on-surface': '#E4E2E4',
+        'dark-surface-variant': '#44474C',
+        'dark-on-surface-variant': '#C5C6CD',
+        'dark-outline': '#8E9197',
+        'dark-outline-variant': '#44474C',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Afacad Flux"', 'sans-serif'],
+        'headline': ['"Afacad Flux"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@600;700&amp;family=Instrument+Sans:wght@400;600&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-background text-light-on-background">
+  <div class="max-w-[390px] mx-auto min-h-[884px] flex flex-col bg-light-surface border-x border-light-outline-variant" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Admin Header -->
+    <header class="sticky top-0 z-20 bg-light-surface border-b border-light-outline-variant px-page-margin py-gutter-sm flex items-center justify-between gap-gutter-sm">
+      <div>
+        <div class="flex items-center gap-gutter-xs">
+          <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Homemade Admin</h1>
+          <span data-design-text-token="label-sm" class="font-mono text-label-sm px-gutter-xs py-0 rounded-sm bg-light-secondary-container text-light-on-secondary-container">OPS</span>
+        </div>
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Bengaluru, Karnataka · 5 Active Zones</p>
+      </div>
+      <!-- COMPONENT: button-icon -->
+      <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Filter moderation queue" class="inline-flex items-center justify-center w-10 h-10 rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low transition-colors duration-state-change">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">tune</span>
+      </button>
+    </header>
+
+    <main class="flex-1 px-page-margin py-gutter-md flex flex-col gap-gutter-md pb-gutter-lg">
+
+      <!-- Platform KPIs -->
+      <section aria-label="Marketplace metrics" class="grid grid-cols-3 gap-gutter-sm">
+        <div class="rounded bg-light-surface-container-lowest border border-light-outline-variant p-gutter-sm">
+          <p data-design-text-token="label-sm" class="font-mono text-label-sm text-light-on-surface-variant">MAKERS</p>
+          <p data-design-text-token="headline-md" class="font-mono text-headline-md text-light-on-surface tabular-nums">48</p>
+        </div>
+        <div class="rounded bg-light-surface-container-lowest border border-light-outline-variant p-gutter-sm">
+          <p data-design-text-token="label-sm" class="font-mono text-label-sm text-light-on-surface-variant">PENDING KYC</p>
+          <p data-design-text-token="headline-md" class="font-mono text-headline-md text-light-primary tabular-nums">4</p>
+        </div>
+        <div class="rounded bg-light-surface-container-lowest border border-light-outline-variant p-gutter-sm">
+          <p data-design-text-token="label-sm" class="font-mono text-label-sm text-light-on-surface-variant">GMV TODAY</p>
+          <p data-design-text-token="headline-md" class="font-mono text-headline-md text-light-on-surface tabular-nums">₹1.42L</p>
+        </div>
+      </section>
+
+      <!-- Moderation Tabs -->
+      <section aria-label="Admin queues">
+        <!-- COMPONENT: tabs-horizontal -->
+        <div data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal" class="w-full border-b border-light-outline-variant">
+          <div role="tablist" aria-label="Admin moderation sections" class="grid grid-cols-3">
+            <button role="tab" aria-selected="true" class="py-gutter-sm border-b-2 border-light-primary text-light-primary text-center">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Approvals (4)</span>
+            </button>
+            <button role="tab" aria-selected="false" class="py-gutter-sm border-b-2 border-transparent text-light-on-surface-variant text-center">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Listings</span>
+            </button>
+            <button role="tab" aria-selected="false" class="py-gutter-sm border-b-2 border-transparent text-light-on-surface-variant text-center">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Reports (2)</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Vendor Onboarding Approvals -->
+      <section aria-label="Pending vendor applications" class="flex flex-col gap-gutter-sm">
+        <article class="rounded bg-light-surface-container-lowest border border-light-outline-variant p-gutter-sm flex flex-col gap-gutter-sm">
+          <div class="flex items-start justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <img src="../assets/images/products/stoneware-mug.jpg" alt="Clay and Kiln Studio sample" class="w-12 h-12 rounded-sm object-cover border border-light-outline-variant shrink-0">
+              <div>
+                <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Clay &amp; Kiln Studio</h2>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Koramangala · 560034 · 10 km</p>
+              </div>
+            </div>
+            <span data-design-text-token="label-sm" class="font-mono text-label-sm px-gutter-xs py-0 rounded-sm bg-light-secondary-container text-light-on-secondary-container">ID OK</span>
+          </div>
+
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">
+            Category: Handmade Crafts · Maker: Karthik Hegde · UPI Verified
+          </p>
+
+          <div class="grid grid-cols-2 gap-gutter-sm pt-gutter-xs border-t border-light-outline-variant">
+            <button type="button" class="py-gutter-xs rounded bg-light-surface-container-low border border-light-outline-variant text-light-on-surface">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Review Docs</span>
+            </button>
+            <button type="button" class="py-gutter-xs rounded bg-light-primary text-light-on-primary border border-light-primary hover:bg-light-primary-container transition-colors duration-state-change">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Approve Maker</span>
+            </button>
+          </div>
+        </article>
+
+        <article class="rounded bg-light-surface-container-lowest border border-light-outline-variant p-gutter-sm flex flex-col gap-gutter-sm">
+          <div class="flex items-start justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <img src="../assets/images/products/berry-fig-jam.jpg" alt="Amma&#39;s Pickle Pantry sample" class="w-12 h-12 rounded-sm object-cover border border-light-outline-variant shrink-0">
+              <div>
+                <h2 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Amma&#39;s Pickle Pantry</h2>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Jayanagar · 560011 · 5 km</p>
+              </div>
+            </div>
+            <span data-design-text-token="label-sm" class="font-mono text-label-sm px-gutter-xs py-0 rounded-sm bg-light-tertiary-container text-light-on-tertiary-container">FSSAI</span>
+          </div>
+
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">
+            Category: Homemade Food · Maker: Lakshmi Rao · Certificate uploaded
+          </p>
+
+          <div class="grid grid-cols-2 gap-gutter-sm pt-gutter-xs border-t border-light-outline-variant">
+            <button type="button" class="py-gutter-xs rounded bg-light-surface-container-low border border-light-outline-variant text-light-on-surface">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Review Docs</span>
+            </button>
+            <button type="button" class="py-gutter-xs rounded bg-light-primary text-light-on-primary border border-light-primary hover:bg-light-primary-container transition-colors duration-state-change">
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Approve Maker</span>
+            </button>
+          </div>
+        </article>
+      </section>
+
+      <!-- Active Bengaluru Service Zones -->
+      <section aria-label="Service zones" class="rounded bg-light-surface-container-low border border-light-outline-variant p-gutter-sm flex flex-col gap-gutter-xs">
+        <div class="flex items-center justify-between">
+          <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Bengaluru Service Zones</span>
+          <span data-design-text-token="label-sm" class="font-mono text-label-sm text-light-primary">5 ACTIVE</span>
+        </div>
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">
+          Indiranagar (560038), Koramangala (560034), Jayanagar (560011), HSR Layout (560102), Malleshwaram (560003)
+        </p>
+      </section>
+
+    </main>
+
+    <!-- Admin Bottom Navigation -->
+    <nav aria-label="Admin navigation" class="sticky bottom-0 z-20 bg-light-surface-container-lowest border-t border-light-outline-variant grid grid-cols-4 py-gutter-xs">
+      <a href="#overview" aria-current="page" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs text-light-primary">
+        <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">admin_panel_settings</span>
+        <span data-design-text-token="label-sm" class="font-mono text-label-sm">Overview</span>
+      </a>
+      <a href="../vendor-profile/VendorProfile.html" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs text-light-on-surface-variant">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">groups</span>
+        <span data-design-text-token="label-sm" class="font-mono text-label-sm">Vendors</span>
+      </a>
+      <a href="#catalog" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs text-light-on-surface-variant">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">inventory_2</span>
+        <span data-design-text-token="label-sm" class="font-mono text-label-sm">Catalog</span>
+      </a>
+      <a href="#zones" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs text-light-on-surface-variant">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">map</span>
+        <span data-design-text-token="label-sm" class="font-mono text-label-sm">Zones</span>
+      </a>
+    </nav>
+
+  </div>
+
+
+</body></html>

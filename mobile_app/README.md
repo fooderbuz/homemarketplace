@@ -1,0 +1,52 @@
+# Homemade — Flutter Mobile App
+
+Converted from all 16 Stitch wireframe screens in `../stitch/` into a connected Flutter mobile app styled with the **Homemade Wireframe System** (`#F5BF22` warm mustard surfaces, `#003629` deep forest green actions, `1px` `#C5C6CD` borders, `Afacad Flux`, `Instrument Sans`, and `Source Code Pro`).
+
+## Connected Screens (All 16)
+
+1. **Splash Screen** (`/splash`) → Get Started (`Login`) or Browse Local Makers (`Location`)
+2. **Login** (`/login`) → Email/Password or Phone +91 OTP tabs → `Location`, or Create Account → `Vendor Onboarding`
+3. **Location & Area Selection** (`/location`) → Bengaluru neighborhoods & radius chips → `Local Items Feed`
+4. **Local Items Feed** (`/feed`) → Search, category/pickup chips, sort toggle, featured workshop banner (`Service Details`), 2-column item grid (`Item Details`), bottom nav
+5. **Categories Discovery** (`/categories`) → All/Food/Crafts tabs, category cards filter `Local Items Feed`, nearby maker card → `Vendor Profile`
+6. **Item Details** (`/item-details`) → Gallery, save toggle, Pickup/Delivery toggle, quantity stepper, Add to Cart → `Shopping Cart`
+7. **Service Details** (`/service-details`) → Studio/Home Visit toggle, weekend time slots, guest stepper, Book Slot → `Shopping Cart`
+8. **Shopping Cart** (`/cart`) → Maker-grouped items, quantity `+/-` & remove, live subtotal/delivery/total → `Payment Options`
+9. **Payment Options** (`/payment`) → Editable delivery address, UPI / Visa / Cash on Delivery, Pay CTA → `Delivery Status`
+10. **Delivery Status** (`/delivery-status`) → Live order timeline, route preview, courier message, test status toggle
+11. **User Profile** (`/profile`) → Edit profile, order/maker/active stats, links to `Delivery Status`, `Location`, `Payment Options`, `Marketplace Admin Panel`, and `Vendor Mode`
+12. **Vendor Profile** (`/vendor-profile`) → Follow/Message maker, Items / Kitchen Info / Reviews tabs, product grid → `Item Details`
+13. **Vendor Onboarding** (`/vendor-onboarding`) → 3-step maker setup, delivery range slider, FSSAI upload, UPI ID → `Vendor Dashboard`
+14. **Vendor Admin Dashboard** (`/vendor-dashboard`) → Open/Paused shop toggle, live metrics, incoming orders (`Mark Ready` / `Track Rider`), listings, bottom nav (`Dashboard`, `Orders`, `Products`, `Payouts`)
+15. **Add Homemade Product** (`/add-product`) → Photo picker, Food/Craft tabs, category/price/stock/range form, Publish adds live item to catalog
+16. **Marketplace Admin Panel** (`/admin`) → Platform KPIs, Approvals / Listings / Reports tabs, live `Approve Maker` workflow, Bengaluru zones
+
+## How to Run Locally
+
+1. **Install Flutter SDK** (Linux), if not already installed:
+   ```bash
+   sudo snap install flutter --classic
+   flutter doctor
+   ```
+2. **Install dependencies**:
+   ```bash
+   cd /home/dhiren/PycharmProjects/mapp/stitch_handmade_marketplace_app/mobile_app
+   flutter pub get
+   ```
+3. **Run the app locally for testing**:
+   - On Android Emulator / connected phone:
+     ```bash
+     flutter run
+     ```
+   - In Chrome (mobile-sized preview):
+     ```bash
+     flutter run -d chrome
+     ```
+   - On Linux Desktop:
+     ```bash
+     flutter run -d linux
+     ```
+4. **Run widget tests**:
+   ```bash
+   flutter test
+   ```

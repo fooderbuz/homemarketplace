@@ -1,0 +1,93 @@
+import 'package:flutter/material.dart';
+import 'screens/add_homemade_product_screen.dart';
+import 'screens/categories_discovery_screen.dart';
+import 'screens/delivery_status_screen.dart';
+import 'screens/item_details_screen.dart';
+import 'screens/local_items_feed_screen.dart';
+import 'screens/location_selection_screen.dart';
+import 'screens/login_screen.dart';
+import 'screens/marketplace_admin_panel_screen.dart';
+import 'screens/payment_options_screen.dart';
+import 'screens/service_details_screen.dart';
+import 'screens/shopping_cart_screen.dart';
+import 'screens/splash_screen.dart';
+import 'screens/user_profile_screen.dart';
+import 'screens/vendor_admin_dashboard_screen.dart';
+import 'screens/vendor_onboarding_screen.dart';
+import 'screens/vendor_profile_screen.dart';
+import 'state/app_state.dart';
+import 'theme/app_theme.dart';
+import 'widgets/wireframe_widgets.dart';
+
+void main() {
+  runApp(HomemadeApp(appState: AppState()));
+}
+
+class HomemadeApp extends StatelessWidget {
+  final AppState appState;
+
+  const HomemadeApp({super.key, required this.appState});
+
+  @override
+  Widget build(BuildContext context) {
+    return AppStateScope(
+      state: appState,
+      child: MaterialApp(
+        title: 'Homemade',
+        debugShowCheckedModeBanner: false,
+        theme: buildHomemadeTheme(),
+        initialRoute: AppRoutes.splash,
+        onGenerateRoute: (settings) {
+          Widget page;
+          switch (settings.name) {
+            case AppRoutes.splash:
+              page = const SplashScreen();
+            case AppRoutes.login:
+              page = const LoginScreen();
+            case AppRoutes.location:
+              page = const LocationSelectionScreen();
+            case AppRoutes.feed:
+              page = const LocalItemsFeedScreen();
+            case AppRoutes.categories:
+              page = const CategoriesDiscoveryScreen();
+            case AppRoutes.itemDetails:
+              page = ItemDetailsScreen(
+                itemId: settings.arguments as String?,
+              );
+            case AppRoutes.serviceDetails:
+              page = const ServiceDetailsScreen();
+            case AppRoutes.cart:
+              page = const ShoppingCartScreen();
+            case AppRoutes.payment:
+              page = const PaymentOptionsScreen();
+            case AppRoutes.deliveryStatus:
+              page = DeliveryStatusScreen(
+                orderId: settings.arguments as String?,
+              );
+            case AppRoutes.profile:
+              page = const UserProfileScreen();
+            case AppRoutes.vendorProfile:
+              page = VendorProfileScreen(
+                vendorId: settings.arguments as String?,
+              );
+            case AppRoutes.vendorOnboarding:
+              page = const VendorOnboardingScreen();
+            case AppRoutes.vendorDashboard:
+              page = const VendorAdminDashboardScreen();
+            case AppRoutes.addProduct:
+              page = const AddHomemadeProductScreen();
+            case AppRoutes.adminPanel:
+              page = const MarketplaceAdminPanelScreen();
+            default:
+              page = const SplashScreen();
+          }
+
+          return MaterialPageRoute<void>(
+            settings: settings,
+            builder: (_) => page,
+          );
+        },
+      ),
+    );
+  }
+}

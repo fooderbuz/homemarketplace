@@ -1,0 +1,217 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login — Homemade</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'light-primary': '#003629',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#1B4D3E',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#50625B',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#D0E4DA',
+        'light-on-secondary-container': '#003629',
+        'light-tertiary': '#38270A',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFEEDA',
+        'light-on-tertiary-container': '#38270A',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F5BF22',
+        'light-on-background': '#1B1B1D',
+        'light-surface': '#F5BF22',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F5F3F5',
+        'light-surface-container': '#EFEDEF',
+        'light-surface-container-high': '#EAE7E9',
+        'light-surface-container-highest': '#E4E2E4',
+        'light-on-surface': '#1B1B1D',
+        'light-surface-variant': '#E1E2E9',
+        'light-on-surface-variant': '#44474C',
+        'light-outline': '#75777D',
+        'light-outline-variant': '#C5C6CD',
+        'dark-primary': '#B9C7E0',
+        'dark-on-primary': '#233144',
+        'dark-primary-container': '#334155',
+        'dark-on-primary-container': '#FFFFFF',
+        'dark-secondary': '#C2C6D1',
+        'dark-on-secondary': '#2C3139',
+        'dark-secondary-container': '#424750',
+        'dark-on-secondary-container': '#E4E2E4',
+        'dark-tertiary': '#DFC299',
+        'dark-on-tertiary': '#3F2D10',
+        'dark-tertiary-container': '#503D1E',
+        'dark-on-tertiary-container': '#FFEEDA',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#131315',
+        'dark-on-background': '#E4E2E4',
+        'dark-surface': '#131315',
+        'dark-surface-container-lowest': '#0E0E10',
+        'dark-surface-container-low': '#1B1B1D',
+        'dark-surface-container': '#1F1F21',
+        'dark-surface-container-high': '#2A2A2B',
+        'dark-surface-container-highest': '#343536',
+        'dark-on-surface': '#E4E2E4',
+        'dark-surface-variant': '#44474C',
+        'dark-on-surface-variant': '#C5C6CD',
+        'dark-outline': '#8E9197',
+        'dark-outline-variant': '#44474C',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Afacad Flux"', 'sans-serif'],
+        'headline': ['"Afacad Flux"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Afacad+Flux:wght@600;700&amp;family=Instrument+Sans:wght@400;600&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-background text-light-on-background">
+  <div class="max-w-[390px] mx-auto min-h-[884px] flex flex-col justify-between bg-light-surface border-x border-light-outline-variant px-page-margin py-gutter-lg" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top Brand Header -->
+    <header class="flex items-center justify-between">
+      <div class="flex items-center gap-gutter-sm">
+        <div class="w-10 h-10 rounded bg-light-primary text-light-on-primary flex items-center justify-center">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">storefront</span>
+        </div>
+        <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Homemade</span>
+      </div>
+      <span data-design-text-token="label-sm" class="font-mono text-label-sm px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container-low border border-light-outline-variant text-light-on-surface-variant">AUTH</span>
+    </header>
+
+    <!-- Main Auth Card -->
+    <main class="flex flex-col gap-gutter-md my-gutter-lg">
+      <div class="flex flex-col gap-gutter-xs">
+        <h1 data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile text-light-on-surface">Welcome back</h1>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Sign in to order local homemade goods or manage your shop.</p>
+      </div>
+
+      <!-- Auth Method Tabs -->
+      <!-- COMPONENT: tabs-horizontal -->
+      <div data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal" class="w-full">
+        <div role="tablist" aria-label="Sign in method" class="grid grid-cols-2 border-b border-light-outline-variant">
+          <button role="tab" id="tab-email" aria-selected="true" aria-controls="panel-email" tabindex="0" class="py-gutter-sm border-b-2 border-light-primary text-light-on-surface text-center">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Email &amp; Password</span>
+          </button>
+          <button role="tab" id="tab-phone" aria-selected="false" aria-controls="panel-phone" tabindex="-1" class="py-gutter-sm border-b-2 border-transparent text-light-on-surface-variant text-center">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Phone (+91 OTP)</span>
+          </button>
+        </div>
+
+        <!-- Active Panel: Email & Password -->
+        <form role="tabpanel" id="panel-email" aria-labelledby="tab-email" tabindex="0" class="pt-gutter-md flex flex-col gap-gutter-sm">
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="login-email" data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface">Email or Mobile (+91)</label>
+            <input id="login-email" type="email" value="meera.nair@bengaluru.in" placeholder="you@example.com or +91 98450 12345" class="w-full px-gutter-sm py-gutter-sm rounded bg-light-surface-container-lowest border border-light-outline-variant font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-0">
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between">
+              <label for="login-password" data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface">Password</label>
+              <a href="#forgot-password" data-design-text-token="body-sm" class="font-body text-body-sm text-light-primary underline">Forgot password?</a>
+            </div>
+            <div class="flex items-center px-gutter-sm rounded bg-light-surface-container-lowest border border-light-outline-variant focus-within:border-light-primary">
+              <input id="login-password" type="password" value="password123" class="w-full bg-transparent border-0 py-gutter-sm p-0 font-body text-body-md text-light-on-surface focus:ring-0">
+              <button type="button" aria-label="Show password" class="p-gutter-xs text-light-on-surface-variant">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">visibility</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- COMPONENT: button-primary -->
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" onclick="window.location.href=&#39;../location-select/LocationSelect.html&#39;" class="w-full mt-gutter-xs inline-flex items-center justify-center px-gutter-md py-gutter-sm min-h-[44px] rounded bg-light-primary text-light-on-primary border border-light-primary hover:bg-light-primary-container transition-colors duration-state-change">
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">Sign In</span>
+          </button>
+        </form>
+      </div>
+
+      <!-- Divider -->
+      <div class="flex items-center gap-gutter-sm">
+        <div class="flex-1 h-px bg-light-outline-variant"></div>
+        <span data-design-text-token="label-sm" class="font-mono text-label-sm text-light-on-surface-variant">OR CONTINUE WITH</span>
+        <div class="flex-1 h-px bg-light-outline-variant"></div>
+      </div>
+
+      <!-- Social Sign In -->
+      <div class="grid grid-cols-2 gap-gutter-sm">
+        <button type="button" onclick="window.location.href=&#39;../location-select/LocationSelect.html&#39;" class="inline-flex items-center justify-center gap-gutter-xs py-gutter-sm min-h-[44px] rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">account_circle</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Google</span>
+        </button>
+        <button type="button" onclick="window.location.href=&#39;../location-select/LocationSelect.html&#39;" class="inline-flex items-center justify-center gap-gutter-xs py-gutter-sm min-h-[44px] rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">sms</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Phone OTP</span>
+        </button>
+      </div>
+    </main>
+
+    <!-- Bottom Sign Up Link -->
+    <footer class="border-t border-light-outline-variant pt-gutter-md flex items-center justify-center gap-gutter-xs">
+      <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">New to Homemade?</span>
+      <a href="../vendor-onboarding/VendorOnboarding.html" data-design-text-token="label-lg" class="font-label text-label-lg text-light-primary underline">Create Account</a>
+    </footer>
+
+  </div>
+
+
+</body></html>
