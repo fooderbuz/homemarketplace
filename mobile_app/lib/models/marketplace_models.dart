@@ -184,7 +184,99 @@ class MarketplaceService {
       imageUrl: json['image_url'] as String? ?? '',
     );
   }
+
+  /// Returns a copy with fresh availability from `/services/{id}/slots`.
+  MarketplaceService withSlots({
+    required List<String> timeSlots,
+    required int slotsLeft,
+  }) {
+    return MarketplaceService(
+      id: id,
+      title: title,
+      vendorId: vendorId,
+      vendorName: vendorName,
+      area: area,
+      distanceKm: distanceKm,
+      rangeKm: rangeKm,
+      priceInr: priceInr,
+      homeVisitExtraInr: homeVisitExtraInr,
+      rating: rating,
+      reviewCount: reviewCount,
+      durationLabel: durationLabel,
+      slotsLeftLabel: slotsLeft <= 0 ? 'SOLD OUT' : '$slotsLeft SLOTS LEFT',
+      timeSlots: timeSlots,
+      includedDetails: includedDetails,
+      imageUrl: imageUrl,
+    );
+  }
 }
+
+class ServiceSlot {
+  final String id;
+  final DateTime? startsAt;
+  final int capacity;
+  final int bookedCount;
+  final int slotsLeft;
+
+  const ServiceSlot({
+    required this.id,
+    this.startsAt,
+    required this.capacity,
+    required this.bookedCount,
+    required this.slotsLeft,
+  });
+
+  factory ServiceSlot.fromJson(Map<String, dynamic> json) {
+    final rawStartsAt = json['starts_at'] as String?;
+    return ServiceSlot(
+      id: json['id'] as String? ?? '',
+      startsAt: rawStartsAt == null ? null : DateTime.tryParse(rawStartsAt),
+      capacity: (json['capacity'] as num?)?.toInt() ?? 0,
+      bookedCount: (json['booked_count'] as num?)?.toInt() ?? 0,
+      slotsLeft: (json['slots_left'] as num?)?.toInt() ?? 0,
+    );
+  }
+
+  String get label => _formatSlotLabel(startsAt?.toIso8601String());
+}
+
+class Review {
+  final String id;
+  final String authorName;
+  final int rating;
+  final String body;
+  final DateTime? createdAt;
+
+  const Review({
+    required this.id,
+    required this.authorName,
+    required this.rating,
+    required this.body,
+    this.createdAt,
+  });
+
+  factory Review.fromJson(Map<String, dynamic> json) {
+    final rawCreatedAt = json['created_at'] as String?;
+    return Review(
+      id: json['id'] as String? ?? '',
+      authorName: json['author_name'] as String? ?? 'Anonymous',
+      rating: (json['rating'] as num?)?.toInt() ?? 0,
+      body: json['body'] as String? ?? '',
+      createdAt: rawCreatedAt == null ? null : DateTime.tryParse(rawCreatedAt),
+    );
+  }
+
+  String get dateLabel {
+    final date = createdAt?.toLocal();
+    if (date == null) return '';
+    const months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    ];
+    return '${date.day} ${months[date.month - 1]} ${date.year}';
+  }
+}
+
 
 class Vendor {
   final String id;

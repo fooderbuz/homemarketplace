@@ -38,8 +38,9 @@ Converted from all 16 Stitch wireframe screens in `../stitch/` into a connected 
    cd ../backend
    docker compose up -d
    ```
-   The app loads neighborhoods, categories, items, vendors and services from
-   the backend on startup. If the API is unreachable, the bundled seed data
+   The app loads neighborhoods, categories, items, vendors, services, item and
+   vendor reviews, and live service slots from the backend on startup and when
+   opening detail screens. If the API is unreachable, the bundled seed data
    stays in place so every screen still works offline.
    The app defaults to `http://localhost:8000` (desktop/web) and
    `http://10.0.2.2:8000` (Android emulator). Override for a physical device:

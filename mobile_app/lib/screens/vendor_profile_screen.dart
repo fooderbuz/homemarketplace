@@ -14,15 +14,30 @@ class VendorProfileScreen extends StatefulWidget {
 
 class _VendorProfileScreenState extends State<VendorProfileScreen> {
   int _tabIndex = 0; // 0: Items, 1: Kitchen Info, 2: Reviews
+  bool _requested = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_requested) return;
+    _requested = true;
+    AppStateScope.of(context).loadVendorProfile(
+      widget.vendorId ?? 'vendor-hearth',
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final state = AppStateScope.of(context);
-    final vendor = state.findVendorById(widget.vendorId ?? 'vendor-hearth');
-    final vendorItems =
+    final vendorId = widget.vendorId ?? 'vendor-hearth';
+    final vendor = state.vendorById(vendorId) ??
+        state.findVendorById(vendorId);
+    final apiItems = state.vendorItemsById(vendor.id);
+    final fallbackItems =
         state.items.where((i) => i.vendorId == vendor.id).toList();
     final displayItems =
-        vendorItems.isNotEmpty ? vendorItems : state.items.take(4).toList();
+        apiItems.isNotEmpty ? apiItems : fallbackItems;
+    final reviews = state.vendorReviewsById(vendor.id);
     final isFollowed = state.followedVendorIds.contains(vendor.id);
 
     return WireframeShell(
@@ -167,59 +182,78 @@ class _VendorProfileScreenState extends State<VendorProfileScreen> {
           const SizedBox(height: AppSpacing.md),
 
           if (_tabIndex == 0)
-            GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: displayItems.length,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                crossAxisSpacing: AppSpacing.sm,
-                mainAxisSpacing: AppSpacing.sm,
-                childAspectRatio: 0.72,
-              ),
-              itemBuilder: (context, index) {
-                final item = displayItems[index];
-                return WireframeCard(
-                  onTap: () => Navigator.pushNamed(
-                    context,
-                    AppRoutes.itemDetails,
-                    arguments: item.id,
-                  ),
-                  padding: const EdgeInsets.all(AppSpacing.sm),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      AspectRatio(
-                        aspectRatio: 1,
-                        child: WireframeImage(
-                          url: item.imageUrl,
-                          borderRadius: AppRadius.sm,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                      Text(
-                        item.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTypography.titleMd(),
-                      ),
-                      Text(
-                        '${item.stock} left today · ${vendor.deliveryRangeKm} km',
+            state.isVendorItemsLoading(vendor.id) && displayItems.isEmpty
+                ? const Padding(
+                    padding: EdgeInsets.symmetric(vertical: AppSpacing.lg),
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                : displayItems.isEmpty
+                    ? Text(
+                        state.vendorItemsError(vendor.id) ??
+                            'No items listed yet.',
                         style: AppTypography.bodySm(),
-                      ),
-                      const Spacer(),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text('₹${item.priceInr}', style: AppTypography.monoMd()),
-                          Text('${item.rating} ★', style: AppTypography.labelSm()),
-                        ],
-                      ),
-                    ],
-                  ),
-                );
-              },
-            )
+                      )
+                    : GridView.builder(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: displayItems.length,
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          crossAxisSpacing: AppSpacing.sm,
+                          mainAxisSpacing: AppSpacing.sm,
+                          childAspectRatio: 0.72,
+                        ),
+                        itemBuilder: (context, index) {
+                          final item = displayItems[index];
+                          return WireframeCard(
+                            onTap: () => Navigator.pushNamed(
+                              context,
+                              AppRoutes.itemDetails,
+                              arguments: item.id,
+                            ),
+                            padding: const EdgeInsets.all(AppSpacing.sm),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                AspectRatio(
+                                  aspectRatio: 1,
+                                  child: WireframeImage(
+                                    url: item.imageUrl,
+                                    borderRadius: AppRadius.sm,
+                                  ),
+                                ),
+                                const SizedBox(height: AppSpacing.sm),
+                                Text(
+                                  item.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTypography.titleMd(),
+                                ),
+                                Text(
+                                  '${item.stock} left today · ${vendor.deliveryRangeKm} km',
+                                  style: AppTypography.bodySm(),
+                                ),
+                                const Spacer(),
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text(
+                                      '₹${item.priceInr}',
+                                      style: AppTypography.monoMd(),
+                                    ),
+                                    Text(
+                                      '${item.rating} ★',
+                                      style: AppTypography.labelSm(),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      )
           else if (_tabIndex == 1)
             WireframeCard(
               padding: const EdgeInsets.all(AppSpacing.md),
@@ -238,37 +272,59 @@ class _VendorProfileScreenState extends State<VendorProfileScreen> {
                 ],
               ),
             )
+          else if (state.isVendorReviewsLoading(vendor.id) && reviews.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: AppSpacing.lg),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (reviews.isEmpty)
+            Text(
+              state.vendorReviewsError(vendor.id) ??
+                  'No reviews yet. Be the first to review this maker.',
+              style: AppTypography.bodySm(),
+            )
           else
             Column(
-              children: const [
-                WireframeCard(
-                  padding: EdgeInsets.all(AppSpacing.md),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Meera Nair · 5.0 ★'),
-                      SizedBox(height: 4),
-                      Text(
-                        'Crisp crust and still warm at 4 PM pickup. Best sourdough in Indiranagar!',
+              children: reviews
+                  .map(
+                    (review) => Padding(
+                      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                      child: WireframeCard(
+                        padding: const EdgeInsets.all(AppSpacing.md),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    review.authorName,
+                                    style: AppTypography.titleMd(),
+                                  ),
+                                ),
+                                Text(
+                                  '${review.rating} ★',
+                                  style: AppTypography.labelSm(
+                                    color: AppColors.primary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            if (review.dateLabel.isNotEmpty)
+                              Text(
+                                review.dateLabel,
+                                style: AppTypography.labelSm(),
+                              ),
+                            if (review.body.isNotEmpty) ...[
+                              const SizedBox(height: AppSpacing.xs),
+                              Text(review.body, style: AppTypography.bodySm()),
+                            ],
+                          ],
+                        ),
                       ),
-                    ],
-                  ),
-                ),
-                SizedBox(height: AppSpacing.sm),
-                WireframeCard(
-                  padding: EdgeInsets.all(AppSpacing.md),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Rohan Kulkarni · 4.9 ★'),
-                      SizedBox(height: 4),
-                      Text(
-                        'Clean packaging and always ready right on schedule.',
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+                    ),
+                  )
+                  .toList(),
             ),
         ],
       ),

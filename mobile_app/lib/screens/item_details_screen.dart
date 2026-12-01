@@ -17,19 +17,39 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
   int _quantity = 1;
   bool _isDelivery = false;
   int _galleryIndex = 0;
+  bool _requested = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_requested) return;
+    _requested = true;
+
+    final state = AppStateScope.of(context);
+    final id = widget.itemId ?? 'item-sourdough';
+    state.loadItem(id);
+    state.loadItemReviews(id);
+  }
 
   @override
   Widget build(BuildContext context) {
     final state = AppStateScope.of(context);
-    final item = state.findItemById(widget.itemId ?? 'item-sourdough');
+    final itemId = widget.itemId ?? 'item-sourdough';
+    final item = state.itemById(itemId);
     if (item == null) {
-      return const WireframeShell(
-        appBar: ContextualHeader(title: 'Item Details'),
-        child: Center(child: Text('Item not found')),
+      return WireframeShell(
+        appBar: const ContextualHeader(title: 'Item Details'),
+        child: Center(
+          child: state.isItemLoading(itemId)
+              ? const CircularProgressIndicator()
+              : const Text('Item not found'),
+        ),
       );
     }
 
-    final vendor = state.findVendorById(item.vendorId);
+    final vendor =
+        state.vendorById(item.vendorId) ?? state.findVendorById(item.vendorId);
+    final reviews = state.itemReviewsById(item.id);
     final isSaved = state.savedItemIds.contains(item.id);
     final totalInr =
         (item.priceInr * _quantity) + (_isDelivery ? item.deliveryFeeInr : 0);
@@ -332,6 +352,87 @@ class _ItemDetailsScreenState extends State<ItemDetailsScreen> {
                     ],
                   ),
                 ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: AppSpacing.md),
+
+          // Reviews from /items/{id}/reviews
+          Container(
+            padding: const EdgeInsets.only(top: AppSpacing.md),
+            decoration: const BoxDecoration(
+              border: Border(
+                top: BorderSide(color: AppColors.outlineVariant),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text('Reviews', style: AppTypography.titleMd()),
+                    if (reviews.isNotEmpty)
+                      Text(
+                        '${reviews.length} TOTAL',
+                        style: AppTypography.labelSm(
+                          color: AppColors.onSurface,
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                if (state.isItemReviewsLoading(item.id))
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: AppSpacing.md),
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                else if (reviews.isEmpty)
+                  Text(
+                    state.itemReviewsError(item.id) ??
+                        'No reviews yet. Be the first to share yours.',
+                    style: AppTypography.bodySm(),
+                  )
+                else
+                  ...reviews.map(
+                    (review) => Padding(
+                      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                      child: WireframeCard(
+                        padding: const EdgeInsets.all(AppSpacing.md),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    review.authorName,
+                                    style: AppTypography.titleMd(),
+                                  ),
+                                ),
+                                Text(
+                                  '${review.rating} ★',
+                                  style: AppTypography.labelSm(
+                                    color: AppColors.primary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            if (review.dateLabel.isNotEmpty)
+                              Text(
+                                review.dateLabel,
+                                style: AppTypography.labelSm(),
+                              ),
+                            if (review.body.isNotEmpty) ...[
+                              const SizedBox(height: AppSpacing.xs),
+                              Text(review.body, style: AppTypography.bodySm()),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),

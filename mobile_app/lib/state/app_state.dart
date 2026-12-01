@@ -51,6 +51,18 @@ class AppState extends ChangeNotifier {
   bool vendorsLoaded = false;
 
   final Map<String, MarketplaceService> _serviceDetails = {};
+  final Map<String, MarketplaceItem> _itemDetails = {};
+  final Map<String, List<Review>> _itemReviews = {};
+  final Map<String, Vendor> _vendorDetails = {};
+  final Map<String, List<MarketplaceItem>> _vendorItems = {};
+  final Map<String, List<Review>> _vendorReviews = {};
+
+  final Set<String> _loadingItemDetails = {};
+  final Set<String> _loadingItemReviews = {};
+  final Set<String> _loadingVendorDetails = {};
+  final Set<String> _loadingVendorItems = {};
+  final Set<String> _loadingVendorReviews = {};
+  final Map<String, String> _detailErrors = {};
 
   // User / Auth state
   bool isSignedIn = false;
@@ -640,21 +652,228 @@ class AppState extends ChangeNotifier {
     return null;
   }
 
-  /// Loads a service with real slot times.
+  /// Loads a service with fresh availability from the slots endpoint.
   Future<void> loadService(String id, {bool force = false}) async {
     if (!force && _serviceDetails.containsKey(id)) return;
 
     try {
-      _serviceDetails[id] = await _catalogRepository.fetchService(
+      final detail = await _catalogRepository.fetchService(
         id,
         area: selectedArea,
       );
+
+      List<ServiceSlot>? slots;
+      try {
+        slots = await _catalogRepository.fetchServiceSlots(id);
+      } catch (_) {
+        // The detail payload also carries slots, so keep it as a fallback.
+        slots = null;
+      }
+
+      if (slots == null) {
+        _serviceDetails[id] = detail;
+      } else {
+        final labels = slots
+            .map((slot) => slot.label)
+            .where((label) => label.isNotEmpty)
+            .toList();
+        final left =
+            slots.fold<int>(0, (sum, slot) => sum + slot.slotsLeft);
+        _serviceDetails[id] = detail.withSlots(
+          timeSlots: labels,
+          slotsLeft: left,
+        );
+      }
+      _detailErrors.remove('service:$id');
       servicesError = null;
     } on ApiException catch (error) {
+      _detailErrors['service:$id'] = error.message;
       servicesError = error.message;
     } catch (_) {
+      _detailErrors['service:$id'] = 'Could not load service details.';
       servicesError = 'Could not load service details.';
     } finally {
+      notifyListeners();
+    }
+  }
+
+  /// Returns an item from the detail cache or the loaded list.
+  MarketplaceItem? itemById(String id) {
+    final cached = _itemDetails[id];
+    if (cached != null) return cached;
+    for (final item in items) {
+      if (item.id == id) return item;
+    }
+    return null;
+  }
+
+  /// Loads a single item from `/items/{id}`.
+  Future<void> loadItem(String id, {bool force = false}) async {
+    if (!force && _itemDetails.containsKey(id)) return;
+    if (_loadingItemDetails.contains(id)) return;
+
+    _loadingItemDetails.add(id);
+    notifyListeners();
+
+    try {
+      _itemDetails[id] = await _catalogRepository.fetchItem(
+        id,
+        area: selectedArea,
+      );
+      _detailErrors.remove('item:$id');
+    } on ApiException catch (error) {
+      _detailErrors['item:$id'] = error.message;
+    } catch (_) {
+      _detailErrors['item:$id'] = 'Could not load item details.';
+    } finally {
+      _loadingItemDetails.remove(id);
+      notifyListeners();
+    }
+  }
+
+  /// Returns an item from the detail cache or the loaded list.
+  List<Review> itemReviewsById(String id) =>
+      _itemReviews[id] ?? const <Review>[];
+
+  bool isItemLoading(String id) => _loadingItemDetails.contains(id);
+
+  bool isItemReviewsLoading(String id) =>
+      _loadingItemReviews.contains(id);
+
+  String? itemError(String id) => _detailErrors['item:$id'];
+
+  String? itemReviewsError(String id) => _detailErrors['itemReviews:$id'];
+
+  /// Loads reviews for an item from `/items/{id}/reviews`.
+  Future<void> loadItemReviews(String id, {bool force = false}) async {
+    if (!force && _itemReviews.containsKey(id)) return;
+    if (_loadingItemReviews.contains(id)) return;
+
+    _loadingItemReviews.add(id);
+    notifyListeners();
+
+    try {
+      _itemReviews[id] = await _catalogRepository.fetchItemReviews(id);
+      _detailErrors.remove('itemReviews:$id');
+    } on ApiException catch (error) {
+      _detailErrors['itemReviews:$id'] = error.message;
+    } catch (_) {
+      _detailErrors['itemReviews:$id'] = 'Could not load reviews.';
+    } finally {
+      _loadingItemReviews.remove(id);
+      notifyListeners();
+    }
+  }
+
+  /// Returns a vendor from the detail cache or the loaded list.
+  Vendor? vendorById(String id) {
+    final cached = _vendorDetails[id];
+    if (cached != null) return cached;
+    for (final vendor in vendors) {
+      if (vendor.id == id) return vendor;
+    }
+    return null;
+  }
+
+  /// Loads a vendor plus its items and reviews for the storefront screen.
+  Future<void> loadVendorProfile(String id, {bool force = false}) async {
+    await Future.wait([
+      loadVendor(id, force: force),
+      loadVendorItems(id, force: force),
+      loadVendorReviews(id, force: force),
+    ]);
+  }
+
+  /// Loads a single vendor from `/vendors/{id}`.
+  Future<void> loadVendor(String id, {bool force = false}) async {
+    if (!force && _vendorDetails.containsKey(id)) return;
+    if (_loadingVendorDetails.contains(id)) return;
+
+    _loadingVendorDetails.add(id);
+    notifyListeners();
+
+    try {
+      _vendorDetails[id] = await _catalogRepository.fetchVendor(
+        id,
+        area: selectedArea,
+      );
+      _detailErrors.remove('vendor:$id');
+    } on ApiException catch (error) {
+      _detailErrors['vendor:$id'] = error.message;
+    } catch (_) {
+      _detailErrors['vendor:$id'] = 'Could not load vendor details.';
+    } finally {
+      _loadingVendorDetails.remove(id);
+      notifyListeners();
+    }
+  }
+
+  /// Returns items loaded from `/vendors/{id}/items`.
+  List<MarketplaceItem> vendorItemsById(String id) =>
+      _vendorItems[id] ?? const <MarketplaceItem>[];
+
+  bool isVendorLoading(String id) =>
+      _loadingVendorDetails.contains(id);
+
+  bool isVendorItemsLoading(String id) =>
+      _loadingVendorItems.contains(id);
+
+  bool isVendorReviewsLoading(String id) =>
+      _loadingVendorReviews.contains(id);
+
+  String? vendorError(String id) => _detailErrors['vendor:$id'];
+
+  String? vendorItemsError(String id) =>
+      _detailErrors['vendorItems:$id'];
+
+  String? vendorReviewsError(String id) =>
+      _detailErrors['vendorReviews:$id'];
+
+  /// Loads a vendor's items from `/vendors/{id}/items`.
+  Future<void> loadVendorItems(String id, {bool force = false}) async {
+    if (!force && _vendorItems.containsKey(id)) return;
+    if (_loadingVendorItems.contains(id)) return;
+
+    _loadingVendorItems.add(id);
+    notifyListeners();
+
+    try {
+      _vendorItems[id] = await _catalogRepository.fetchVendorItems(
+        id,
+        area: selectedArea,
+      );
+      _detailErrors.remove('vendorItems:$id');
+    } on ApiException catch (error) {
+      _detailErrors['vendorItems:$id'] = error.message;
+    } catch (_) {
+      _detailErrors['vendorItems:$id'] = 'Could not load vendor items.';
+    } finally {
+      _loadingVendorItems.remove(id);
+      notifyListeners();
+    }
+  }
+
+  /// Returns vendor reviews loaded from `/vendors/{id}/reviews`.
+  List<Review> vendorReviewsById(String id) =>
+      _vendorReviews[id] ?? const <Review>[];
+
+  /// Loads a vendor's reviews from `/vendors/{id}/reviews`.
+  Future<void> loadVendorReviews(String id, {bool force = false}) async {
+    if (!force && _vendorReviews.containsKey(id)) return;
+    if (_loadingVendorReviews.contains(id)) return;
+
+    _loadingVendorReviews.add(id);
+    notifyListeners();
+
+    try {
+      _vendorReviews[id] = await _catalogRepository.fetchVendorReviews(id);
+      _detailErrors.remove('vendorReviews:$id');
+    } on ApiException catch (error) {
+      _detailErrors['vendorReviews:$id'] = error.message;
+    } catch (_) {
+      _detailErrors['vendorReviews:$id'] = 'Could not load vendor reviews.';
+    } finally {
+      _loadingVendorReviews.remove(id);
       notifyListeners();
     }
   }
@@ -934,17 +1153,13 @@ class AppState extends ChangeNotifier {
   }
 
   MarketplaceItem? findItemById(String id) {
-    for (final item in items) {
-      if (item.id == id) return item;
-    }
+    final item = itemById(id);
+    if (item != null) return item;
     return items.isNotEmpty ? items.first : null;
   }
 
   Vendor findVendorById(String id) {
-    for (final v in vendors) {
-      if (v.id == id) return v;
-    }
-    return vendors.first;
+    return vendorById(id) ?? vendors.first;
   }
 }
 

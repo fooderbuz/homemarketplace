@@ -83,6 +83,18 @@ class CatalogRepository {
     return MarketplaceItem.fromJson(_asObject(payload));
   }
 
+  Future<List<Review>> fetchItemReviews(
+    String itemId, {
+    int page = 1,
+    int limit = 100,
+  }) async {
+    final payload = await _client.get(
+      '/api/v1/items/$itemId/reviews',
+      query: {'page': '$page', 'limit': '$limit'},
+    );
+    return _asDataList(payload).map(Review.fromJson).toList();
+  }
+
   Future<List<Vendor>> fetchVendors({String? area, int limit = 100}) async {
     final payload = await _client.get(
       '/api/v1/vendors',
@@ -92,6 +104,45 @@ class CatalogRepository {
       },
     );
     return _asDataList(payload).map(Vendor.fromJson).toList();
+  }
+
+  Future<Vendor> fetchVendor(String id, {String? area}) async {
+    final payload = await _client.get(
+      '/api/v1/vendors/$id',
+      query: {
+        if (area != null && area.isNotEmpty) 'area': area,
+      },
+    );
+    return Vendor.fromJson(_asObject(payload));
+  }
+
+  Future<List<MarketplaceItem>> fetchVendorItems(
+    String vendorId, {
+    String? area,
+    int page = 1,
+    int limit = 100,
+  }) async {
+    final payload = await _client.get(
+      '/api/v1/vendors/$vendorId/items',
+      query: {
+        'page': '$page',
+        'limit': '$limit',
+        if (area != null && area.isNotEmpty) 'area': area,
+      },
+    );
+    return _asDataList(payload).map(MarketplaceItem.fromJson).toList();
+  }
+
+  Future<List<Review>> fetchVendorReviews(
+    String vendorId, {
+    int page = 1,
+    int limit = 100,
+  }) async {
+    final payload = await _client.get(
+      '/api/v1/vendors/$vendorId/reviews',
+      query: {'page': '$page', 'limit': '$limit'},
+    );
+    return _asDataList(payload).map(Review.fromJson).toList();
   }
 
   Future<List<MarketplaceService>> fetchServices({
@@ -116,6 +167,11 @@ class CatalogRepository {
       },
     );
     return MarketplaceService.fromJson(_asObject(payload));
+  }
+
+  Future<List<ServiceSlot>> fetchServiceSlots(String id) async {
+    final payload = await _client.get('/api/v1/services/$id/slots');
+    return _asList(payload).map(ServiceSlot.fromJson).toList();
   }
 
   Map<String, dynamic> _asObject(dynamic payload) {

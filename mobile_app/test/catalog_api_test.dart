@@ -96,6 +96,22 @@ Map<String, dynamic> serviceJson() => {
       ],
     };
 
+Map<String, dynamic> reviewJson() => {
+      'id': 'review-1',
+      'author_name': 'Meera Nair',
+      'rating': 5,
+      'body': 'Crisp crust and still warm at pickup.',
+      'created_at': '2026-11-28T10:15:00Z',
+    };
+
+Map<String, dynamic> slotJson() => {
+      'id': 'slot-pottery-1',
+      'starts_at': '2026-12-05T09:30:00Z',
+      'capacity': 4,
+      'booked_count': 1,
+      'slots_left': 3,
+    };
+
 http.Response envelope(List<Map<String, dynamic>> data) => http.Response(
       jsonEncode({
         'data': data,
@@ -125,10 +141,24 @@ MockClient catalogClient({bool failItems = false}) {
       case '/api/v1/items':
         if (failItems) return http.Response('boom', 500);
         return envelope([itemJson()]);
+      case '/api/v1/items/item-sourdough':
+        return http.Response(jsonEncode(itemJson()), 200);
+      case '/api/v1/items/item-sourdough/reviews':
+        return envelope([reviewJson()]);
       case '/api/v1/services':
         return envelope([serviceJson()]);
+      case '/api/v1/services/service-pottery':
+        return http.Response(jsonEncode(serviceJson()), 200);
+      case '/api/v1/services/service-pottery/slots':
+        return listResponse([slotJson()]);
       case '/api/v1/vendors':
         return envelope([vendorJson()]);
+      case '/api/v1/vendors/vendor-hearth':
+        return http.Response(jsonEncode(vendorJson()), 200);
+      case '/api/v1/vendors/vendor-hearth/items':
+        return envelope([itemJson()]);
+      case '/api/v1/vendors/vendor-hearth/reviews':
+        return envelope([reviewJson()]);
       default:
         return http.Response('not found', 404);
     }
@@ -290,6 +320,82 @@ void main() {
     expect(service.slotsLeftLabel, 'SOLD OUT');
     expect(service.timeSlots, isEmpty);
     expect(service.vendorName, '');
+  });
+
+  test('Review.fromJson maps the API payload', () {
+    final review = Review.fromJson(reviewJson());
+
+    expect(review.id, 'review-1');
+    expect(review.authorName, 'Meera Nair');
+    expect(review.rating, 5);
+    expect(review.body, 'Crisp crust and still warm at pickup.');
+    expect(review.dateLabel, '28 Nov 2026');
+  });
+
+  test('ServiceSlot.fromJson builds a display label', () {
+    final slot = ServiceSlot.fromJson(slotJson());
+
+    expect(slot.id, 'slot-pottery-1');
+    expect(slot.capacity, 4);
+    expect(slot.bookedCount, 1);
+    expect(slot.slotsLeft, 3);
+    expect(slot.label, isNotEmpty);
+  });
+
+  test('loadItem and loadItemReviews populate detail caches', () async {
+    final state = stateWithClient(catalogClient());
+
+    await state.loadItem('item-sourdough');
+    await state.loadItemReviews('item-sourdough');
+
+    expect(state.itemById('item-sourdough')?.title,
+        'Country Sourdough Loaf');
+    expect(state.isItemLoading('item-sourdough'), isFalse);
+    expect(state.itemError('item-sourdough'), isNull);
+    expect(state.itemReviewsById('item-sourdough').single.authorName,
+        'Meera Nair');
+    expect(state.isItemReviewsLoading('item-sourdough'), isFalse);
+  });
+
+  test('loadVendorProfile loads vendor, items and reviews', () async {
+    final state = stateWithClient(catalogClient());
+
+    await state.loadVendorProfile('vendor-hearth');
+
+    expect(state.vendorById('vendor-hearth')?.name, 'Hearth & Crumb');
+    expect(state.vendorItemsById('vendor-hearth').single.title,
+        'Country Sourdough Loaf');
+    expect(state.vendorReviewsById('vendor-hearth').single.authorName,
+        'Meera Nair');
+    expect(state.isVendorLoading('vendor-hearth'), isFalse);
+    expect(state.isVendorItemsLoading('vendor-hearth'), isFalse);
+    expect(state.isVendorReviewsLoading('vendor-hearth'), isFalse);
+    expect(state.vendorError('vendor-hearth'), isNull);
+    expect(state.vendorItemsError('vendor-hearth'), isNull);
+    expect(state.vendorReviewsError('vendor-hearth'), isNull);
+  });
+
+  test('loadService refreshes slots from the slots endpoint', () async {
+    final state = stateWithClient(catalogClient());
+
+    await state.loadService('service-pottery');
+
+    final service = state.serviceById('service-pottery');
+    expect(service, isNotNull);
+    expect(service!.timeSlots, hasLength(1));
+    expect(service.slotsLeftLabel, '3 SLOTS LEFT');
+  });
+
+  test('loadItem keeps the list fallback when the API fails', () async {
+    final state = stateWithClient(
+      MockClient((_) async => http.Response('boom', 500)),
+    );
+
+    await state.loadItem('item-sourdough');
+
+    expect(state.itemError('item-sourdough'), contains('500'));
+    expect(state.itemById('item-sourdough')?.title,
+        'Country Sourdough Loaf');
   });
 
   test('loadCatalog replaces seed catalog with API data', () async {
