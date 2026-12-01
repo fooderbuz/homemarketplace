@@ -1,0 +1,62 @@
+[project]
+name = "homemarketplace-api"
+version = "0.1.0"
+description = "FastAPI backend for the Homemade marketplace mobile app"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi",
+    "uvicorn[standard]",
+    "pydantic-settings",
+    "sqlalchemy[asyncio]",
+    "asyncpg",
+    "alembic",
+    "redis[hiredis]",
+    "python-multipart",
+    "aiofiles",
+    "boto3",
+    "pyjwt",
+    "argon2-cffi",
+    "email-validator",
+    "aiosmtplib",
+    "httpx",
+    "slowapi",
+    "structlog",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "pytest-asyncio",
+    "pytest-cov",
+    "testcontainers[postgres,redis]",
+    "polyfactory",
+    "respx",
+    "schemathesis",
+    "time-machine",
+    "ruff",
+    "mypy",
+    "pre-commit",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["alembic/versions"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.mypy]
+python_version = "3.12"
+check_untyped_defs = true
+warn_unused_ignores = true
