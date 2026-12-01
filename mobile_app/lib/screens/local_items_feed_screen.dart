@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../models/marketplace_models.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/catalog_status.dart';
 import '../widgets/wireframe_widgets.dart';
 
 class LocalItemsFeedScreen extends StatefulWidget {
@@ -89,6 +90,11 @@ class _LocalItemsFeedScreenState extends State<LocalItemsFeedScreen> {
       child: ListView(
         padding: const EdgeInsets.all(AppSpacing.pageMargin),
         children: [
+          CatalogStatusBanner(
+            loading: state.catalogLoading,
+            error: state.catalogError,
+            onRetry: () => state.loadCatalog(force: true),
+          ),
           // Search + Filter Trigger
           Row(
             children: [
@@ -154,6 +160,9 @@ class _LocalItemsFeedScreenState extends State<LocalItemsFeedScreen> {
                               Navigator.pushNamed(
                                 context,
                                 AppRoutes.serviceDetails,
+                                arguments: state.services.isNotEmpty
+                                    ? state.services.first.id
+                                    : null,
                               );
                             },
                           ),
@@ -276,8 +285,11 @@ class _LocalItemsFeedScreenState extends State<LocalItemsFeedScreen> {
           // Featured Local Workshop Banner (connects ServiceDetailsScreen)
           if (state.services.isNotEmpty) ...[
             WireframeCard(
-              onTap: () =>
-                  Navigator.pushNamed(context, AppRoutes.serviceDetails),
+              onTap: () => Navigator.pushNamed(
+                context,
+                AppRoutes.serviceDetails,
+                arguments: state.services.first.id,
+              ),
               color: AppColors.secondaryContainer,
               borderColor: AppColors.primary,
               padding: const EdgeInsets.all(AppSpacing.sm),

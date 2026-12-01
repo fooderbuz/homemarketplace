@@ -33,11 +33,14 @@ Converted from all 16 Stitch wireframe screens in `../stitch/` into a connected 
    cd /home/dhiren/PycharmProjects/mapp/homemarketplace/mobile_app
    flutter pub get
    ```
-3. **Start the backend** (vendors are loaded from the API):
+3. **Start the backend** (catalog data is loaded from the API):
    ```bash
    cd ../backend
    docker compose up -d
    ```
+   The app loads neighborhoods, categories, items, vendors and services from
+   the backend on startup. If the API is unreachable, the bundled seed data
+   stays in place so every screen still works offline.
    The app defaults to `http://localhost:8000` (desktop/web) and
    `http://10.0.2.2:8000` (Android emulator). Override for a physical device:
    ```bash

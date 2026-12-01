@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../models/marketplace_models.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/catalog_status.dart';
 import '../widgets/wireframe_widgets.dart';
 
 class CategoriesDiscoveryScreen extends StatefulWidget {
@@ -44,6 +45,11 @@ class _CategoriesDiscoveryScreenState extends State<CategoriesDiscoveryScreen> {
       child: ListView(
         padding: const EdgeInsets.all(AppSpacing.pageMargin),
         children: [
+          CatalogStatusBanner(
+            loading: state.categoriesLoading || state.vendorsLoading,
+            error: state.categoriesError ?? state.vendorsError,
+            onRetry: () => state.loadCatalog(force: true),
+          ),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [

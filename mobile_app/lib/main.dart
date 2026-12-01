@@ -24,7 +24,7 @@ import 'widgets/wireframe_widgets.dart';
 void main() {
   final appState = AppState();
   runApp(HomemadeApp(appState: appState));
-  unawaited(appState.loadVendors());
+  unawaited(appState.loadCatalog());
 }
 
 class HomemadeApp extends StatelessWidget {
@@ -59,7 +59,9 @@ class HomemadeApp extends StatelessWidget {
                 itemId: settings.arguments as String?,
               );
             case AppRoutes.serviceDetails:
-              page = const ServiceDetailsScreen();
+              page = ServiceDetailsScreen(
+                serviceId: settings.arguments as String?,
+              );
             case AppRoutes.cart:
               page = const ShoppingCartScreen();
             case AppRoutes.payment:

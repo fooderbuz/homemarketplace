@@ -1,15 +1,49 @@
 class Neighborhood {
+  final String? id;
+  final String? city;
   final String name;
   final String pincode;
   final int activeMakers;
   final double distanceKm;
+  final double? lat;
+  final double? lng;
 
   const Neighborhood({
+    this.id,
+    this.city,
     required this.name,
     required this.pincode,
     required this.activeMakers,
     required this.distanceKm,
+    this.lat,
+    this.lng,
   });
+
+  factory Neighborhood.fromJson(Map<String, dynamic> json) {
+    return Neighborhood(
+      id: json['id'] as String?,
+      city: json['city'] as String?,
+      name: json['name'] as String,
+      pincode: json['pincode'] as String? ?? '',
+      activeMakers: (json['active_makers'] as num?)?.toInt() ?? 0,
+      distanceKm: (json['distance_km'] as num?)?.toDouble() ?? 0,
+      lat: (json['lat'] as num?)?.toDouble(),
+      lng: (json['lng'] as num?)?.toDouble(),
+    );
+  }
+
+  Neighborhood withDistance(double distanceKm) {
+    return Neighborhood(
+      id: id,
+      city: city,
+      name: name,
+      pincode: pincode,
+      activeMakers: activeMakers,
+      distanceKm: distanceKm,
+      lat: lat,
+      lng: lng,
+    );
+  }
 }
 
 enum ItemDepartment { food, craft }
@@ -56,6 +90,31 @@ class MarketplaceItem {
     this.deliveryFeeInr = 40,
     this.pickupWindow = 'Ready today 3–6 PM at 100 Feet Rd, Indiranagar.',
   });
+
+  /// Parses an item from the backend `ItemOut` schema.
+  factory MarketplaceItem.fromJson(Map<String, dynamic> json) {
+    return MarketplaceItem(
+      id: json['id'] as String,
+      title: json['title'] as String,
+      category: json['category_name'] as String? ?? '',
+      department: _departmentFromJson(json['department']),
+      vendorId: json['vendor_id'] as String,
+      vendorName: json['vendor_name'] as String? ?? '',
+      distanceKm: (json['distance_km'] as num?)?.toDouble() ?? 0,
+      priceInr: (json['price_inr'] as num?)?.toInt() ?? 0,
+      rating: (json['rating'] as num?)?.toDouble() ?? 0,
+      reviewCount: (json['review_count'] as num?)?.toInt() ?? 0,
+      stock: (json['stock'] as num?)?.toInt() ?? 0,
+      weightOrSpec: json['weight_or_spec'] as String? ?? '',
+      description: json['description'] as String? ?? '',
+      ingredientsOrCare: json['ingredients_or_care'] as String? ?? '',
+      imageUrl: json['image_url'] as String? ?? '',
+      pickupToday: json['pickup_today'] as bool? ?? true,
+      deliveryAvailable: json['delivery_available'] as bool? ?? true,
+      deliveryFeeInr: (json['delivery_fee_inr'] as num?)?.toInt() ?? 0,
+      pickupWindow: json['pickup_window'] as String? ?? '',
+    );
+  }
 }
 
 class MarketplaceService {
@@ -94,6 +153,37 @@ class MarketplaceService {
     required this.includedDetails,
     required this.imageUrl,
   });
+
+  /// Parses a service from the list or detail endpoint.
+  factory MarketplaceService.fromJson(Map<String, dynamic> json) {
+    final slotsLeft = (json['slots_left'] as num?)?.toInt() ?? 0;
+    final slots = (json['slots'] as List?)
+            ?.whereType<Map<String, dynamic>>()
+            .map((slot) => _formatSlotLabel(slot['starts_at'] as String?))
+            .where((label) => label.isNotEmpty)
+            .toList() ??
+        const <String>[];
+
+    return MarketplaceService(
+      id: json['id'] as String,
+      title: json['title'] as String,
+      vendorId: json['vendor_id'] as String,
+      vendorName: json['vendor_name'] as String? ?? '',
+      area: json['area'] as String? ?? '',
+      distanceKm: (json['distance_km'] as num?)?.toDouble() ?? 0,
+      rangeKm: (json['range_km'] as num?)?.round() ?? 0,
+      priceInr: (json['price_inr'] as num?)?.toInt() ?? 0,
+      homeVisitExtraInr:
+          (json['home_visit_extra_inr'] as num?)?.toInt() ?? 0,
+      rating: (json['rating'] as num?)?.toDouble() ?? 0,
+      reviewCount: (json['review_count'] as num?)?.toInt() ?? 0,
+      durationLabel: json['duration_label'] as String? ?? '',
+      slotsLeftLabel: slotsLeft <= 0 ? 'SOLD OUT' : '$slotsLeft SLOTS LEFT',
+      timeSlots: slots,
+      includedDetails: json['included_details'] as String? ?? '',
+      imageUrl: json['image_url'] as String? ?? '',
+    );
+  }
 }
 
 class Vendor {
@@ -164,6 +254,16 @@ class CategoryInfo {
     required this.itemCount,
     this.imageUrl,
   });
+
+  factory CategoryInfo.fromJson(Map<String, dynamic> json) {
+    return CategoryInfo(
+      id: json['id'] as String,
+      name: json['name'] as String,
+      department: _departmentFromJson(json['department']),
+      itemCount: (json['item_count'] as num?)?.toInt() ?? 0,
+      imageUrl: json['image_url'] as String?,
+    );
+  }
 }
 
 class CartEntry {
@@ -246,4 +346,27 @@ class VendorApplication {
     required this.imageUrl,
     this.approved = false,
   });
+}
+
+ItemDepartment _departmentFromJson(dynamic value) {
+  if (value is String) {
+    for (final department in ItemDepartment.values) {
+      if (department.name == value) return department;
+    }
+  }
+  return ItemDepartment.food;
+}
+
+String _formatSlotLabel(String? startsAt) {
+  if (startsAt == null || startsAt.isEmpty) return '';
+  final parsed = DateTime.tryParse(startsAt);
+  if (parsed == null) return '';
+
+  final local = parsed.toLocal();
+  const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  final hour = local.hour % 12 == 0 ? 12 : local.hour % 12;
+  final minute = local.minute.toString().padLeft(2, '0');
+  final period = local.hour < 12 ? 'AM' : 'PM';
+  final time = minute == '00' ? '$hour $period' : '$hour:$minute $period';
+  return '${weekdays[local.weekday - 1]} $time';
 }

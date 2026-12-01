@@ -4,7 +4,9 @@ import '../theme/app_theme.dart';
 import '../widgets/wireframe_widgets.dart';
 
 class ServiceDetailsScreen extends StatefulWidget {
-  const ServiceDetailsScreen({super.key});
+  final String? serviceId;
+
+  const ServiceDetailsScreen({super.key, this.serviceId});
 
   @override
   State<ServiceDetailsScreen> createState() => _ServiceDetailsScreenState();
@@ -14,11 +16,56 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
   bool _homeVisit = false;
   int _selectedSlotIndex = 1; // Sat 3 PM
   int _guests = 1;
+  bool _loading = true;
+  bool _requested = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_requested) return;
+    _requested = true;
+
+    final state = AppStateScope.of(context);
+    final id = widget.serviceId ??
+        (state.services.isNotEmpty ? state.services.first.id : null);
+    if (id == null) {
+      _loading = false;
+      return;
+    }
+
+    final existing = state.serviceById(id);
+    if (existing != null && existing.timeSlots.isNotEmpty) {
+      _loading = false;
+      return;
+    }
+
+    state.loadService(id).whenComplete(() {
+      if (mounted) setState(() => _loading = false);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final state = AppStateScope.of(context);
-    final service = state.services.first;
+    final id = widget.serviceId ??
+        (state.services.isNotEmpty ? state.services.first.id : null);
+    final service = id == null ? null : state.serviceById(id);
+
+    if (service == null) {
+      return WireframeShell(
+        appBar: const ContextualHeader(title: 'Service Details'),
+        child: Center(
+          child: _loading
+              ? const CircularProgressIndicator()
+              : Text('Service not found', style: AppTypography.bodyMd()),
+        ),
+      );
+    }
+
+    final slots = service.timeSlots;
+    final selectedSlot = slots.isEmpty
+        ? -1
+        : _selectedSlotIndex.clamp(0, slots.length - 1);
     final isSaved = state.savedItemIds.contains(service.id);
     final unitPrice =
         service.priceInr + (_homeVisit ? service.homeVisitExtraInr : 0);
@@ -88,19 +135,21 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
               Expanded(
                 child: PrimaryButton(
                   label: 'Book Slot — ₹$totalPrice',
-                  onPressed: () {
-                    state.bookServiceToCart(
-                      service,
-                      guests: _guests,
-                      homeVisit: _homeVisit,
-                      slot: service.timeSlots[_selectedSlotIndex],
-                    );
-                    Navigator.pushNamedAndRemoveUntil(
-                      context,
-                      AppRoutes.cart,
-                      (r) => false,
-                    );
-                  },
+                  onPressed: selectedSlot < 0
+                      ? null
+                      : () {
+                          state.bookServiceToCart(
+                            service,
+                            guests: _guests,
+                            homeVisit: _homeVisit,
+                            slot: slots[selectedSlot],
+                          );
+                          Navigator.pushNamedAndRemoveUntil(
+                            context,
+                            AppRoutes.cart,
+                            (r) => false,
+                          );
+                        },
                 ),
               ),
             ],
@@ -276,48 +325,56 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
           // Time Slot Selection
           Text('Choose a Time Slot', style: AppTypography.titleMd()),
           const SizedBox(height: AppSpacing.xs),
-          Row(
-            children: List.generate(service.timeSlots.length, (i) {
-              final selected = _selectedSlotIndex == i;
-              return Expanded(
-                child: Padding(
-                  padding: EdgeInsets.only(
-                    right: i < service.timeSlots.length - 1 ? AppSpacing.xs : 0,
-                  ),
-                  child: InkWell(
-                    onTap: () => setState(() => _selectedSlotIndex = i),
-                    borderRadius: BorderRadius.circular(AppRadius.md),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: AppSpacing.sm,
-                        horizontal: AppSpacing.xs,
-                      ),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: selected
-                            ? AppColors.primary
-                            : AppColors.surfaceContainerLowest,
-                        borderRadius: BorderRadius.circular(AppRadius.md),
-                        border: Border.all(
+          if (slots.isEmpty)
+            Text(
+              _loading
+                  ? 'Loading time slots...'
+                  : 'No upcoming slots available.',
+              style: AppTypography.bodySm(),
+            )
+          else
+            Row(
+              children: List.generate(slots.length, (i) {
+                final selected = selectedSlot == i;
+                return Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.only(
+                      right: i < slots.length - 1 ? AppSpacing.xs : 0,
+                    ),
+                    child: InkWell(
+                      onTap: () => setState(() => _selectedSlotIndex = i),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: AppSpacing.sm,
+                          horizontal: AppSpacing.xs,
+                        ),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
                           color: selected
                               ? AppColors.primary
-                              : AppColors.outlineVariant,
+                              : AppColors.surfaceContainerLowest,
+                          borderRadius: BorderRadius.circular(AppRadius.md),
+                          border: Border.all(
+                            color: selected
+                                ? AppColors.primary
+                                : AppColors.outlineVariant,
+                          ),
                         ),
-                      ),
-                      child: Text(
-                        service.timeSlots[i],
-                        style: AppTypography.labelSm(
-                          color: selected
-                              ? AppColors.onPrimary
-                              : AppColors.onSurface,
+                        child: Text(
+                          slots[i],
+                          style: AppTypography.labelSm(
+                            color: selected
+                                ? AppColors.onPrimary
+                                : AppColors.onSurface,
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-              );
-            }),
-          ),
+                );
+              }),
+            ),
 
           const SizedBox(height: AppSpacing.md),
 

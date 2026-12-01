@@ -1,9 +1,10 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
 import '../core/api_client.dart';
-import '../data/vendor_repository.dart';
+import '../data/catalog_repository.dart';
 import '../models/marketplace_models.dart';
 
 class AppImages {
@@ -19,15 +20,37 @@ class AppImages {
 }
 
 class AppState extends ChangeNotifier {
-  AppState({VendorRepository? vendorRepository})
-      : _vendorRepository = vendorRepository ?? VendorRepository(ApiClient());
+  AppState({CatalogRepository? catalogRepository})
+      : _catalogRepository = catalogRepository ?? CatalogRepository(ApiClient());
 
-  final VendorRepository _vendorRepository;
+  final CatalogRepository _catalogRepository;
 
-  // Vendor loading state
+  // Catalog loading state
+  bool catalogLoading = false;
+  String? catalogError;
+  bool catalogLoaded = false;
+
+  bool neighborhoodsLoading = false;
+  String? neighborhoodsError;
+  bool neighborhoodsLoaded = false;
+
+  bool categoriesLoading = false;
+  String? categoriesError;
+  bool categoriesLoaded = false;
+
+  bool itemsLoading = false;
+  String? itemsError;
+  bool itemsLoaded = false;
+
+  bool servicesLoading = false;
+  String? servicesError;
+  bool servicesLoaded = false;
+
   bool vendorsLoading = false;
   String? vendorsError;
   bool vendorsLoaded = false;
+
+  final Map<String, MarketplaceService> _serviceDetails = {};
 
   // User / Auth state
   bool isSignedIn = false;
@@ -56,7 +79,7 @@ class AppState extends ChangeNotifier {
   final Set<String> savedItemIds = {'item-sourdough'};
   final Set<String> followedVendorIds = {};
 
-  final List<Neighborhood> neighborhoods = const [
+  List<Neighborhood> neighborhoods = const [
     Neighborhood(name: 'Indiranagar', pincode: '560038', activeMakers: 18, distanceKm: 0.8),
     Neighborhood(name: 'Koramangala', pincode: '560034', activeMakers: 24, distanceKm: 2.2),
     Neighborhood(name: 'Jayanagar', pincode: '560011', activeMakers: 31, distanceKm: 4.5),
@@ -64,7 +87,7 @@ class AppState extends ChangeNotifier {
     Neighborhood(name: 'Malleshwaram', pincode: '560003', activeMakers: 19, distanceKm: 7.8),
   ];
 
-  final List<CategoryInfo> categories = const [
+  List<CategoryInfo> categories = const [
     CategoryInfo(
       id: 'baked-goods',
       name: 'Baked Goods',
@@ -176,7 +199,7 @@ class AppState extends ChangeNotifier {
     ),
   ];
 
-  final List<MarketplaceItem> items = [
+  List<MarketplaceItem> items = [
     const MarketplaceItem(
       id: 'item-sourdough',
       title: 'Country Sourdough Loaf',
@@ -279,7 +302,7 @@ class AppState extends ChangeNotifier {
     ),
   ];
 
-  final List<MarketplaceService> services = const [
+  List<MarketplaceService> services = const [
     MarketplaceService(
       id: 'service-pottery',
       title: 'Weekend Pottery Workshop',
@@ -418,6 +441,167 @@ class AppState extends ChangeNotifier {
   int get totalApprovedMakers =>
       48 + vendorApplications.where((app) => app.approved).length;
 
+  /// Loads every read-only catalog collection from the backend.
+  Future<void> loadCatalog({bool force = false}) async {
+    if (catalogLoading || (catalogLoaded && !force)) return;
+
+    catalogLoading = true;
+    catalogError = null;
+    notifyListeners();
+
+    await Future.wait([
+      loadNeighborhoods(force: force),
+      loadCategories(force: force),
+      loadItems(force: force),
+      loadServices(force: force),
+      loadVendors(force: force),
+    ]);
+
+    final errors = <String?>[
+      neighborhoodsError,
+      categoriesError,
+      itemsError,
+      servicesError,
+      vendorsError,
+    ].whereType<String>().toList();
+
+    catalogError = errors.isEmpty ? null : errors.join(' ');
+    catalogLoaded = errors.isEmpty;
+    catalogLoading = false;
+    notifyListeners();
+  }
+
+  /// Loads neighborhoods and computes distances from the selected area.
+  Future<void> loadNeighborhoods({bool force = false}) async {
+    if (neighborhoodsLoading || (neighborhoodsLoaded && !force)) return;
+
+    neighborhoodsLoading = true;
+    neighborhoodsError = null;
+    notifyListeners();
+
+    try {
+      final loaded = await _catalogRepository.fetchNeighborhoods(
+        city: selectedCity,
+      );
+      if (loaded.isEmpty) {
+        neighborhoodsError = 'No neighborhoods are available right now.';
+      } else {
+        Neighborhood origin = loaded.first;
+        for (final neighborhood in loaded) {
+          if (neighborhood.name == selectedArea) {
+            origin = neighborhood;
+            break;
+          }
+        }
+
+        neighborhoods = loaded.map((neighborhood) {
+          final lat = neighborhood.lat;
+          final lng = neighborhood.lng;
+          if (origin.lat == null ||
+              origin.lng == null ||
+              lat == null ||
+              lng == null) {
+            return neighborhood;
+          }
+          return neighborhood.withDistance(
+            _haversineKm(origin.lat!, origin.lng!, lat, lng),
+          );
+        }).toList()
+          ..sort((a, b) => a.distanceKm.compareTo(b.distanceKm));
+        neighborhoodsLoaded = true;
+      }
+    } on ApiException catch (error) {
+      neighborhoodsError = error.message;
+    } catch (_) {
+      neighborhoodsError = 'Could not load neighborhoods.';
+    } finally {
+      neighborhoodsLoading = false;
+      notifyListeners();
+    }
+  }
+
+  /// Loads categories from the backend.
+  Future<void> loadCategories({bool force = false}) async {
+    if (categoriesLoading || (categoriesLoaded && !force)) return;
+
+    categoriesLoading = true;
+    categoriesError = null;
+    notifyListeners();
+
+    try {
+      final loaded = await _catalogRepository.fetchCategories();
+      if (loaded.isEmpty) {
+        categoriesError = 'No categories are available right now.';
+      } else {
+        categories = loaded;
+        categoriesLoaded = true;
+      }
+    } on ApiException catch (error) {
+      categoriesError = error.message;
+    } catch (_) {
+      categoriesError = 'Could not load categories.';
+    } finally {
+      categoriesLoading = false;
+      notifyListeners();
+    }
+  }
+
+  /// Loads items for the selected area.
+  Future<void> loadItems({String? area, bool force = false}) async {
+    if (itemsLoading || (itemsLoaded && !force)) return;
+
+    itemsLoading = true;
+    itemsError = null;
+    notifyListeners();
+
+    try {
+      final loaded = await _catalogRepository.fetchItems(
+        area: area ?? selectedArea,
+      );
+      if (loaded.isEmpty) {
+        itemsError = 'No items are available right now.';
+      } else {
+        items = loaded;
+        itemsLoaded = true;
+      }
+    } on ApiException catch (error) {
+      itemsError = error.message;
+    } catch (_) {
+      itemsError = 'Could not load items.';
+    } finally {
+      itemsLoading = false;
+      notifyListeners();
+    }
+  }
+
+  /// Loads services for the selected area.
+  Future<void> loadServices({String? area, bool force = false}) async {
+    if (servicesLoading || (servicesLoaded && !force)) return;
+
+    servicesLoading = true;
+    servicesError = null;
+    notifyListeners();
+
+    try {
+      final loaded = await _catalogRepository.fetchServices(
+        area: area ?? selectedArea,
+      );
+      if (loaded.isEmpty) {
+        servicesError = 'No services are available right now.';
+      } else {
+        services = loaded;
+        servicesLoaded = true;
+      }
+    } on ApiException catch (error) {
+      servicesError = error.message;
+    } catch (_) {
+      servicesError = 'Could not load services.';
+    } finally {
+      servicesLoading = false;
+      notifyListeners();
+    }
+  }
+
   /// Loads vendors from the backend. Seed data stays in place if the call fails.
   Future<void> loadVendors({String? area, bool force = false}) async {
     if (vendorsLoading || (vendorsLoaded && !force)) return;
@@ -427,7 +611,7 @@ class AppState extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final loaded = await _vendorRepository.fetchVendors(
+      final loaded = await _catalogRepository.fetchVendors(
         area: area ?? selectedArea,
       );
       if (loaded.isEmpty) {
@@ -442,6 +626,35 @@ class AppState extends ChangeNotifier {
       vendorsError = 'Could not load vendors.';
     } finally {
       vendorsLoading = false;
+      notifyListeners();
+    }
+  }
+
+  /// Returns a service from the detail cache or the loaded list.
+  MarketplaceService? serviceById(String id) {
+    final cached = _serviceDetails[id];
+    if (cached != null) return cached;
+    for (final service in services) {
+      if (service.id == id) return service;
+    }
+    return null;
+  }
+
+  /// Loads a service with real slot times.
+  Future<void> loadService(String id, {bool force = false}) async {
+    if (!force && _serviceDetails.containsKey(id)) return;
+
+    try {
+      _serviceDetails[id] = await _catalogRepository.fetchService(
+        id,
+        area: selectedArea,
+      );
+      servicesError = null;
+    } on ApiException catch (error) {
+      servicesError = error.message;
+    } catch (_) {
+      servicesError = 'Could not load service details.';
+    } finally {
       notifyListeners();
     }
   }
@@ -464,7 +677,14 @@ class AppState extends ChangeNotifier {
     selectedArea = area;
     selectedRadius = radius;
     notifyListeners();
-    unawaited(loadVendors(force: true));
+    unawaited(
+      Future.wait([
+        loadVendors(force: true),
+        loadItems(force: true),
+        loadServices(force: true),
+        loadNeighborhoods(force: true),
+      ]),
+    );
   }
 
   void setCategoryFilter(String? category) {
@@ -740,4 +960,19 @@ class AppStateScope extends InheritedNotifier<AppState> {
     assert(scope != null, 'No AppStateScope found in widget tree');
     return scope!.notifier!;
   }
+}
+
+double _haversineKm(double lat1, double lng1, double lat2, double lng2) {
+  const earthRadiusKm = 6371.0;
+  final lat1Rad = lat1 * math.pi / 180;
+  final lat2Rad = lat2 * math.pi / 180;
+  final deltaLat = (lat2 - lat1) * math.pi / 180;
+  final deltaLng = (lng2 - lng1) * math.pi / 180;
+
+  final a = math.sin(deltaLat / 2) * math.sin(deltaLat / 2) +
+      math.cos(lat1Rad) *
+          math.cos(lat2Rad) *
+          math.sin(deltaLng / 2) *
+          math.sin(deltaLng / 2);
+  return 2 * earthRadiusKm * math.asin(math.sqrt(a));
 }

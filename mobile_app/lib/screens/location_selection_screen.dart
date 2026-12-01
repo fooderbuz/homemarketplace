@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/catalog_status.dart';
 import '../widgets/wireframe_widgets.dart';
 
 class LocationSelectionScreen extends StatefulWidget {
@@ -84,6 +85,11 @@ class _LocationSelectionScreenState extends State<LocationSelectionScreen> {
       child: ListView(
         padding: const EdgeInsets.all(AppSpacing.pageMargin),
         children: [
+          CatalogStatusBanner(
+            loading: state.neighborhoodsLoading,
+            error: state.neighborhoodsError,
+            onRetry: () => state.loadNeighborhoods(force: true),
+          ),
           Text('City or Neighborhood', style: AppTypography.labelLg()),
           const SizedBox(height: AppSpacing.xs),
           TextField(
