@@ -1,4 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+
+import '../core/api_client.dart';
+import '../data/vendor_repository.dart';
 import '../models/marketplace_models.dart';
 
 class AppImages {
@@ -14,6 +19,16 @@ class AppImages {
 }
 
 class AppState extends ChangeNotifier {
+  AppState({VendorRepository? vendorRepository})
+      : _vendorRepository = vendorRepository ?? VendorRepository(ApiClient());
+
+  final VendorRepository _vendorRepository;
+
+  // Vendor loading state
+  bool vendorsLoading = false;
+  String? vendorsError;
+  bool vendorsLoaded = false;
+
   // User / Auth state
   bool isSignedIn = false;
   String userName = 'Meera Nair';
@@ -94,7 +109,7 @@ class AppState extends ChangeNotifier {
     ),
   ];
 
-  final List<Vendor> vendors = const [
+  List<Vendor> vendors = const [
     Vendor(
       id: 'vendor-hearth',
       name: 'Hearth & Crumb',
@@ -403,6 +418,34 @@ class AppState extends ChangeNotifier {
   int get totalApprovedMakers =>
       48 + vendorApplications.where((app) => app.approved).length;
 
+  /// Loads vendors from the backend. Seed data stays in place if the call fails.
+  Future<void> loadVendors({String? area, bool force = false}) async {
+    if (vendorsLoading || (vendorsLoaded && !force)) return;
+
+    vendorsLoading = true;
+    vendorsError = null;
+    notifyListeners();
+
+    try {
+      final loaded = await _vendorRepository.fetchVendors(
+        area: area ?? selectedArea,
+      );
+      if (loaded.isEmpty) {
+        vendorsError = 'No vendors are available right now.';
+      } else {
+        vendors = loaded;
+        vendorsLoaded = true;
+      }
+    } on ApiException catch (error) {
+      vendorsError = error.message;
+    } catch (_) {
+      vendorsError = 'Could not load vendors.';
+    } finally {
+      vendorsLoading = false;
+      notifyListeners();
+    }
+  }
+
   // Actions
   void signIn({String? email}) {
     isSignedIn = true;
@@ -421,6 +464,7 @@ class AppState extends ChangeNotifier {
     selectedArea = area;
     selectedRadius = radius;
     notifyListeners();
+    unawaited(loadVendors(force: true));
   }
 
   void setCategoryFilter(String? category) {

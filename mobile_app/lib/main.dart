@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'screens/add_homemade_product_screen.dart';
 import 'screens/categories_discovery_screen.dart';
@@ -20,7 +22,9 @@ import 'theme/app_theme.dart';
 import 'widgets/wireframe_widgets.dart';
 
 void main() {
-  runApp(HomemadeApp(appState: AppState()));
+  final appState = AppState();
+  runApp(HomemadeApp(appState: appState));
+  unawaited(appState.loadVendors());
 }
 
 class HomemadeApp extends StatelessWidget {

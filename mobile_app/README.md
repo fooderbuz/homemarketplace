@@ -30,23 +30,33 @@ Converted from all 16 Stitch wireframe screens in `../stitch/` into a connected 
    ```
 2. **Install dependencies**:
    ```bash
-   cd /home/dhiren/PycharmProjects/mapp/stitch_handmade_marketplace_app/mobile_app
+   cd /home/dhiren/PycharmProjects/mapp/homemarketplace/mobile_app
    flutter pub get
    ```
-3. **Run the app locally for testing**:
+3. **Start the backend** (vendors are loaded from the API):
+   ```bash
+   cd ../backend
+   docker compose up -d
+   ```
+   The app defaults to `http://localhost:8000` (desktop/web) and
+   `http://10.0.2.2:8000` (Android emulator). Override for a physical device:
+   ```bash
+   flutter run --dart-define=API_BASE_URL=http://<your-lan-ip>:8000
+   ```
+4. **Run the app locally for testing**:
    - On Android Emulator / connected phone:
      ```bash
      flutter run
      ```
-   - In Chrome (mobile-sized preview):
+   - In Chrome (mobile-sized preview, use port 8080 for backend CORS):
      ```bash
-     flutter run -d chrome
+     flutter run -d chrome --web-port 8080
      ```
    - On Linux Desktop:
      ```bash
      flutter run -d linux
      ```
-4. **Run widget tests**:
+5. **Run widget tests**:
    ```bash
    flutter test
    ```

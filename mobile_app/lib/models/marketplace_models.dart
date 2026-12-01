@@ -128,6 +128,26 @@ class Vendor {
     required this.avatarUrl,
     required this.kitchenInfo,
   });
+
+  /// Parses a vendor from the backend `VendorOut` schema.
+  factory Vendor.fromJson(Map<String, dynamic> json) {
+    return Vendor(
+      id: json['id'] as String,
+      name: json['name'] as String,
+      ownerName: json['owner_name'] as String? ?? '',
+      tagline: json['tagline'] as String? ?? '',
+      bio: json['bio'] as String? ?? '',
+      area: json['area'] as String? ?? '',
+      pincode: json['pincode'] as String? ?? '',
+      distanceKm: (json['distance_km'] as num?)?.toDouble() ?? 0,
+      deliveryRangeKm: (json['delivery_range_km'] as num?)?.round() ?? 0,
+      rating: (json['rating'] as num?)?.toDouble() ?? 0,
+      reviewCount: (json['review_count'] as num?)?.toInt() ?? 0,
+      verified: json['verified'] as bool? ?? false,
+      avatarUrl: json['avatar_url'] as String? ?? '',
+      kitchenInfo: json['kitchen_info'] as String? ?? '',
+    );
+  }
 }
 
 class CategoryInfo {
