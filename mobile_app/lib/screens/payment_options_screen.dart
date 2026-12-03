@@ -73,6 +73,51 @@ class _PaymentOptionsScreenState extends State<PaymentOptionsScreen> {
   @override
   Widget build(BuildContext context) {
     final state = AppStateScope.of(context);
+
+    if (state.cart.isEmpty) {
+      return WireframeShell(
+        appBar: const ContextualHeader(
+          title: 'Payment Options',
+          trailingBadge: 'SECURE',
+        ),
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.pageMargin),
+            child: WireframeCard(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.shopping_bag_outlined,
+                    size: 36,
+                    color: AppColors.onSurfaceVariant,
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Text('Your cart is empty', style: AppTypography.titleMd()),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    'Add something from a local maker before checking out.',
+                    textAlign: TextAlign.center,
+                    style: AppTypography.bodySm(),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  PrimaryButton(
+                    label: 'Browse Local Items',
+                    onPressed: () => Navigator.pushNamedAndRemoveUntil(
+                      context,
+                      AppRoutes.feed,
+                      (r) => false,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     final total = state.cartTotalInr > 0 ? state.cartTotalInr : 1010;
     final subtotal = state.cartSubtotalInr > 0 ? state.cartSubtotalInr : 970;
     final fee = state.cart.isNotEmpty ? state.cartDeliveryFeeInr : 40;
@@ -104,9 +149,10 @@ class _PaymentOptionsScreenState extends State<PaymentOptionsScreen> {
                 _ => 'Cash on Delivery',
               };
               final order = state.placeOrder(paymentMethod: label);
-              Navigator.pushReplacementNamed(
+              Navigator.pushNamedAndRemoveUntil(
                 context,
                 AppRoutes.deliveryStatus,
+                (r) => false,
                 arguments: order.id,
               );
             },

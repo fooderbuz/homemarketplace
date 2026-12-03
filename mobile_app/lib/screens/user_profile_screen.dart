@@ -54,6 +54,60 @@ class UserProfileScreen extends StatelessWidget {
     );
   }
 
+  void _showAlertsSheet(BuildContext context) {
+    var pickupAlerts = true;
+    var dropAlerts = true;
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.surfaceContainerLowest,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) => Padding(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Pickup & Drop Alerts', style: AppTypography.headlineMd()),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                'Choose which local order updates you want to receive.',
+                style: AppTypography.bodySm(),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                activeColor: AppColors.primary,
+                title: Text('Pickup reminders',
+                    style: AppTypography.titleMd()),
+                subtitle: Text('When your order is ready to collect',
+                    style: AppTypography.bodySm()),
+                value: pickupAlerts,
+                onChanged: (v) => setSheetState(() => pickupAlerts = v),
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                activeColor: AppColors.primary,
+                title: Text('Drop-off updates', style: AppTypography.titleMd()),
+                subtitle: Text('When the courier is nearby',
+                    style: AppTypography.bodySm()),
+                value: dropAlerts,
+                onChanged: (v) => setSheetState(() => dropAlerts = v),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              PrimaryButton(
+                label: 'Save Alert Preferences',
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  showAppToast(context, 'Alert preferences saved');
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = AppStateScope.of(context);
@@ -98,7 +152,23 @@ class UserProfileScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(state.userName, style: AppTypography.headlineMd()),
+                      Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: AppSpacing.xs,
+                        runSpacing: 2,
+                        children: [
+                          Text(
+                            state.userName,
+                            style: AppTypography.headlineMd(),
+                          ),
+                          MonoTagBadge(
+                            text: state.roleLabel,
+                            backgroundColor: AppColors.secondaryContainer,
+                            textColor: AppColors.onSecondaryContainer,
+                            borderColor: null,
+                          ),
+                        ],
+                      ),
                       Text(
                         '${state.userEmail} · ${state.selectedArea}',
                         style: AppTypography.bodySm(),
@@ -180,23 +250,16 @@ class UserProfileScreen extends StatelessWidget {
                 _ProfileNavTile(
                   icon: Icons.credit_card,
                   label: 'Payment Methods',
-                  onTap: () => Navigator.pushNamed(context, AppRoutes.payment),
+                  onTap: () => Navigator.pushNamed(
+                    context,
+                    AppRoutes.paymentMethods,
+                  ),
                 ),
                 const Divider(height: 1, color: AppColors.outlineVariant),
                 _ProfileNavTile(
                   icon: Icons.notifications_outlined,
                   label: 'Pickup & Drop Alerts',
-                  onTap: () => Navigator.pushNamed(
-                    context,
-                    AppRoutes.deliveryStatus,
-                  ),
-                ),
-                const Divider(height: 1, color: AppColors.outlineVariant),
-                _ProfileNavTile(
-                  icon: Icons.admin_panel_settings_outlined,
-                  label: 'Marketplace Admin Panel',
-                  onTap: () =>
-                      Navigator.pushNamed(context, AppRoutes.adminPanel),
+                  onTap: () => _showAlertsSheet(context),
                 ),
               ],
             ),
@@ -204,56 +267,45 @@ class UserProfileScreen extends StatelessWidget {
 
           const SizedBox(height: AppSpacing.md),
 
-          // Sell Homemade Items CTA
+          // Become a Maker CTA
           WireframeCard(
             color: AppColors.surfaceContainerLow,
             padding: const EdgeInsets.all(AppSpacing.md),
-            child: Column(
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Sell your homemade goods',
-                            style: AppTypography.titleMd(),
-                          ),
-                          Text(
-                            'Open a local vendor storefront',
-                            style: AppTypography.bodySm(),
-                          ),
-                        ],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Sell your homemade goods',
+                        style: AppTypography.titleMd(),
                       ),
-                    ),
-                    OutlinedButton(
-                      onPressed: () => Navigator.pushNamed(
-                        context,
-                        AppRoutes.vendorDashboard,
+                      Text(
+                        'Create a vendor account to open a local storefront.',
+                        style: AppTypography.bodySm(),
                       ),
-                      style: OutlinedButton.styleFrom(
-                        backgroundColor: AppColors.surfaceContainerLowest,
-                        side: const BorderSide(color: AppColors.outlineVariant),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(AppRadius.md),
-                        ),
-                      ),
-                      child: Text('Vendor Mode', style: AppTypography.labelLg()),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-                const SizedBox(height: AppSpacing.sm),
-                GestureDetector(
-                  onTap: () => Navigator.pushNamed(
+                const SizedBox(width: AppSpacing.sm),
+                OutlinedButton(
+                  onPressed: () => Navigator.pushNamed(
                     context,
-                    AppRoutes.vendorOnboarding,
+                    AppRoutes.signUp,
+                    arguments: UserRole.vendor,
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    backgroundColor: AppColors.surfaceContainerLowest,
+                    side: const BorderSide(color: AppColors.outlineVariant),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                    ),
                   ),
                   child: Text(
-                    'New maker? Complete Seller Onboarding →',
-                    style: AppTypography.labelLg(color: AppColors.primary)
-                        .copyWith(decoration: TextDecoration.underline),
+                    'Become a Maker',
+                    style: AppTypography.labelLg(),
                   ),
                 ),
               ],
@@ -263,12 +315,12 @@ class UserProfileScreen extends StatelessWidget {
           const SizedBox(height: AppSpacing.md),
 
           SecondaryButton(
-            label: 'Sign Out / View Splash',
+            label: 'Sign Out',
             onPressed: () {
               state.signOut();
               Navigator.pushNamedAndRemoveUntil(
                 context,
-                AppRoutes.splash,
+                AppRoutes.login,
                 (r) => false,
               );
             },

@@ -7,6 +7,7 @@ class AppRoutes {
 
   static const String splash = '/splash';
   static const String login = '/login';
+  static const String signUp = '/signup';
   static const String location = '/location';
   static const String feed = '/feed';
   static const String categories = '/categories';
@@ -14,11 +15,14 @@ class AppRoutes {
   static const String serviceDetails = '/service-details';
   static const String cart = '/cart';
   static const String payment = '/payment';
+  static const String paymentMethods = '/payment-methods';
   static const String deliveryStatus = '/delivery-status';
   static const String profile = '/profile';
   static const String vendorProfile = '/vendor-profile';
   static const String vendorOnboarding = '/vendor-onboarding';
+  static const String vendorPending = '/vendor-pending';
   static const String vendorDashboard = '/vendor-dashboard';
+  static const String sellerPlans = '/seller-plans';
   static const String addProduct = '/add-product';
   static const String adminPanel = '/admin';
 }

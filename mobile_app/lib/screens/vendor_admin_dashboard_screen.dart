@@ -13,12 +13,13 @@ class VendorAdminDashboardScreen extends StatefulWidget {
 
 class _VendorAdminDashboardScreenState
     extends State<VendorAdminDashboardScreen> {
-  int _navIndex = 0; // 0: Dashboard, 1: Orders, 2: Products, 3: Payouts
+  int _navIndex = 0; // 0: Dashboard, 1: Orders, 2: Products, 3: Payouts, 4: Store
 
   @override
   Widget build(BuildContext context) {
     final state = AppStateScope.of(context);
-    final listings = state.items.take(4).toList();
+    final listings =
+        _navIndex == 2 ? state.items : state.items.take(4).toList();
 
     return WireframeShell(
       appBar: PreferredSize(
@@ -39,15 +40,13 @@ class _VendorAdminDashboardScreenState
               ),
               child: Row(
                 children: [
-                  WireframeIconButton(
-                    icon: Icons.arrow_back,
-                    onPressed: () => Navigator.pushNamedAndRemoveUntil(
-                      context,
-                      AppRoutes.profile,
-                      (r) => false,
+                  if (Navigator.canPop(context)) ...[
+                    WireframeIconButton(
+                      icon: Icons.arrow_back,
+                      onPressed: () => Navigator.maybePop(context),
                     ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
+                    const SizedBox(width: AppSpacing.sm),
+                  ],
                   Expanded(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -125,8 +124,7 @@ class _VendorAdminDashboardScreenState
                   icon: Icons.inventory_2_outlined,
                   label: 'Products',
                   active: _navIndex == 2,
-                  onTap: () =>
-                      Navigator.pushNamed(context, AppRoutes.addProduct),
+                  onTap: () => setState(() => _navIndex = 2),
                 ),
                 _VendorNavItem(
                   icon: Icons.account_balance_wallet_outlined,
@@ -134,16 +132,24 @@ class _VendorAdminDashboardScreenState
                   active: _navIndex == 3,
                   onTap: () => setState(() => _navIndex = 3),
                 ),
+                _VendorNavItem(
+                  icon: Icons.storefront_outlined,
+                  label: 'Store',
+                  active: _navIndex == 4,
+                  onTap: () => setState(() => _navIndex = 4),
+                ),
               ],
             ),
           ),
         ),
       ),
-      child: _navIndex == 3
-          ? _PayoutsView(state: state)
-          : ListView(
+      child: switch (_navIndex) {
+        3 => _PayoutsView(state: state),
+        4 => _StoreView(state: state),
+        _ => ListView(
               padding: const EdgeInsets.all(AppSpacing.pageMargin),
               children: [
+                if (_navIndex != 2) ...[
                 // Today's Summary Metrics
                 Row(
                   children: [
@@ -260,7 +266,10 @@ class _VendorAdminDashboardScreenState
                                   onPressed: () => Navigator.pushNamed(
                                     context,
                                     AppRoutes.deliveryStatus,
-                                    arguments: order.id,
+                                    arguments: {
+                                      'orderId': order.id,
+                                      'fromVendor': true,
+                                    },
                                   ),
                                   style: OutlinedButton.styleFrom(
                                     backgroundColor:
@@ -283,8 +292,9 @@ class _VendorAdminDashboardScreenState
                   ),
                   const SizedBox(height: AppSpacing.sm),
                 ],
+                ],
 
-                if (_navIndex == 0) ...[
+                if (_navIndex == 0 || _navIndex == 2) ...[
                   const SizedBox(height: AppSpacing.xs),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -336,6 +346,7 @@ class _VendorAdminDashboardScreenState
                                   onPressed: () => Navigator.pushNamed(
                                     context,
                                     AppRoutes.addProduct,
+                                    arguments: listings[i].id,
                                   ),
                                   style: OutlinedButton.styleFrom(
                                     backgroundColor:
@@ -367,6 +378,7 @@ class _VendorAdminDashboardScreenState
                 ],
               ],
             ),
+      },
     );
   }
 }
@@ -401,7 +413,194 @@ class _PayoutsView extends StatelessWidget {
             ],
           ),
         ),
+
+        const SizedBox(height: AppSpacing.md),
+
+        WireframeCard(
+          onTap: () => Navigator.pushNamed(context, AppRoutes.sellerPlans),
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: Row(
+            children: [
+              const Icon(
+                Icons.workspace_premium_outlined,
+                color: AppColors.primary,
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('SELLER PLAN', style: AppTypography.labelSm()),
+                    Text(
+                      '${state.sellerPlan} · ₹${state.sellerPlanMonthlyInr}/mo${state.sellerPlanYearly ? ' · yearly' : ''}',
+                      style: AppTypography.titleMd(),
+                    ),
+                    Text(
+                      'Manage or upgrade your storefront plan.',
+                      style: AppTypography.bodySm(),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right, color: AppColors.primary),
+            ],
+          ),
+        ),
       ],
+    );
+  }
+}
+
+class _StoreView extends StatelessWidget {
+  final AppState state;
+
+  const _StoreView({required this.state});
+
+  void _signOut(BuildContext context) {
+    state.signOut();
+    Navigator.pushNamedAndRemoveUntil(context, AppRoutes.login, (r) => false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.all(AppSpacing.pageMargin),
+      children: [
+        WireframeCard(
+          color: AppColors.primary,
+          borderColor: AppColors.primary,
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      state.vendorShopName,
+                      style: AppTypography.headlineMd(
+                        color: AppColors.onPrimary,
+                      ),
+                    ),
+                  ),
+                  MonoTagBadge(
+                    text: state.vendorShopOpen ? 'OPEN' : 'PAUSED',
+                    backgroundColor: AppColors.onPrimary,
+                    textColor: AppColors.primary,
+                    borderColor: null,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Vendor storefront · ${state.vendorCity}',
+                style: AppTypography.bodySm(color: AppColors.onPrimary),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        WireframeCard(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Shop Settings', style: AppTypography.titleMd()),
+              const SizedBox(height: AppSpacing.sm),
+              _StoreRow(
+                label: 'AREA',
+                value: '${state.selectedArea}, ${state.vendorPincode}',
+              ),
+              _StoreRow(
+                label: 'ADDRESS',
+                value: state.vendorStreet,
+              ),
+              _StoreRow(
+                label: 'RANGE',
+                value: '${state.vendorRangeKm} km delivery radius',
+              ),
+              _StoreRow(
+                label: 'PAYOUT UPI',
+                value: state.vendorUpiId,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              SecondaryButton(
+                icon: Icons.edit_outlined,
+                label: 'Edit Shop Details',
+                onPressed: () =>
+                    Navigator.pushNamed(context, AppRoutes.vendorOnboarding),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        WireframeCard(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: Row(
+            children: [
+              const Icon(
+                Icons.workspace_premium_outlined,
+                color: AppColors.primary,
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('SELLER PLAN', style: AppTypography.labelSm()),
+                    Text(
+                      '${state.sellerPlan} · ₹${state.sellerPlanMonthlyInr}/mo${state.sellerPlanYearly ? ' · yearly' : ''}',
+                      style: AppTypography.titleMd(),
+                    ),
+                    Text(
+                      'Compare plans or upgrade your storefront.',
+                      style: AppTypography.bodySm(),
+                    ),
+                  ],
+                ),
+              ),
+              TextButton(
+                onPressed: () =>
+                    Navigator.pushNamed(context, AppRoutes.sellerPlans),
+                child: Text(
+                  'Manage',
+                  style: AppTypography.labelLg(color: AppColors.primary),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        SecondaryButton(
+          icon: Icons.logout,
+          label: 'Sign Out',
+          onPressed: () => _signOut(context),
+        ),
+      ],
+    );
+  }
+}
+
+class _StoreRow extends StatelessWidget {
+  final String label;
+  final String value;
+
+  const _StoreRow({required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 90,
+            child: Text(label, style: AppTypography.labelSm()),
+          ),
+          Expanded(child: Text(value, style: AppTypography.bodySm())),
+        ],
+      ),
     );
   }
 }

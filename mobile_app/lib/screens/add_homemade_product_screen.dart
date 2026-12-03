@@ -5,7 +5,9 @@ import '../theme/app_theme.dart';
 import '../widgets/wireframe_widgets.dart';
 
 class AddHomemadeProductScreen extends StatefulWidget {
-  const AddHomemadeProductScreen({super.key});
+  final String? itemId;
+
+  const AddHomemadeProductScreen({super.key, this.itemId});
 
   @override
   State<AddHomemadeProductScreen> createState() =>
@@ -14,6 +16,7 @@ class AddHomemadeProductScreen extends StatefulWidget {
 
 class _AddHomemadeProductScreenState extends State<AddHomemadeProductScreen> {
   bool _isFood = true;
+  bool _initialized = false;
   final _titleCtrl = TextEditingController(text: 'Country Sourdough Loaf');
   final _priceCtrl = TextEditingController(text: '320');
   final _stockCtrl = TextEditingController(text: '6');
@@ -47,12 +50,37 @@ class _AddHomemadeProductScreenState extends State<AddHomemadeProductScreen> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_initialized) return;
+    _initialized = true;
+
+    final itemId = widget.itemId;
+    if (itemId == null) return;
+
+    final item = AppStateScope.of(context).itemById(itemId);
+    if (item == null) return;
+
+    _titleCtrl.text = item.title;
+    _priceCtrl.text = '${item.priceInr}';
+    _stockCtrl.text = '${item.stock}';
+    _descCtrl.text = item.description;
+    _category = item.category.isEmpty ? _category : item.category;
+    _isFood = item.department == ItemDepartment.food;
+    _deliveryAvailable = item.deliveryAvailable;
+    _selectedImage = item.imageUrl.isEmpty ? _selectedImage : item.imageUrl;
+  }
+
+  @override
   Widget build(BuildContext context) {
     final state = AppStateScope.of(context);
+    final categoryOptions = _categories.contains(_category)
+        ? _categories
+        : <String>[_category, ..._categories];
 
     return WireframeShell(
       appBar: ContextualHeader(
-        title: 'List a Product',
+        title: widget.itemId == null ? 'List a Product' : 'Edit Product',
         subtitle: '${state.vendorShopName} · ${state.selectedArea}',
         trailingBadge: 'VENDOR',
       ),
@@ -82,26 +110,45 @@ class _AddHomemadeProductScreenState extends State<AddHomemadeProductScreen> {
               Expanded(
                 flex: 2,
                 child: PrimaryButton(
-                  label: 'Publish Product',
+                  label: widget.itemId == null ? 'Publish Product' : 'Save Changes',
                   onPressed: () {
                     final price = int.tryParse(_priceCtrl.text.trim()) ?? 320;
                     final stock = int.tryParse(_stockCtrl.text.trim()) ?? 6;
-                    state.addVendorProduct(
-                      title: _titleCtrl.text.trim().isEmpty
-                          ? 'Homemade Special'
-                          : _titleCtrl.text.trim(),
-                      category: _category,
-                      department: _isFood
-                          ? ItemDepartment.food
-                          : ItemDepartment.craft,
-                      priceInr: price,
-                      stock: stock,
-                      description: _descCtrl.text.trim(),
-                      rangeKm: _rangeKm.round(),
-                      deliveryAvailable: _deliveryAvailable,
-                      imageUrl: _selectedImage,
-                    );
-                    showAppToast(context, 'Published "${_titleCtrl.text}"!');
+                    final title = _titleCtrl.text.trim().isEmpty
+                        ? 'Homemade Special'
+                        : _titleCtrl.text.trim();
+                    final department = _isFood
+                        ? ItemDepartment.food
+                        : ItemDepartment.craft;
+
+                    if (widget.itemId == null) {
+                      state.addVendorProduct(
+                        title: title,
+                        category: _category,
+                        department: department,
+                        priceInr: price,
+                        stock: stock,
+                        description: _descCtrl.text.trim(),
+                        rangeKm: _rangeKm.round(),
+                        deliveryAvailable: _deliveryAvailable,
+                        imageUrl: _selectedImage,
+                      );
+                      showAppToast(context, 'Published "$title"!');
+                    } else {
+                      state.updateVendorProduct(
+                        itemId: widget.itemId!,
+                        title: title,
+                        category: _category,
+                        department: department,
+                        priceInr: price,
+                        stock: stock,
+                        description: _descCtrl.text.trim(),
+                        rangeKm: _rangeKm.round(),
+                        deliveryAvailable: _deliveryAvailable,
+                        imageUrl: _selectedImage,
+                      );
+                      showAppToast(context, 'Updated "$title"!');
+                    }
                     Navigator.pop(context);
                   },
                 ),
@@ -246,7 +293,7 @@ class _AddHomemadeProductScreenState extends State<AddHomemadeProductScreen> {
           const SizedBox(height: AppSpacing.xs),
           DropdownButtonFormField<String>(
             value: _category,
-            items: _categories
+            items: categoryOptions
                 .map((c) => DropdownMenuItem(value: c, child: Text(c)))
                 .toList(),
             onChanged: (v) {

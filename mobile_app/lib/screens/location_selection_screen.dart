@@ -5,7 +5,9 @@ import '../widgets/catalog_status.dart';
 import '../widgets/wireframe_widgets.dart';
 
 class LocationSelectionScreen extends StatefulWidget {
-  const LocationSelectionScreen({super.key});
+  final bool launchFlow;
+
+  const LocationSelectionScreen({super.key, this.launchFlow = false});
 
   @override
   State<LocationSelectionScreen> createState() =>
@@ -73,11 +75,15 @@ class _LocationSelectionScreenState extends State<LocationSelectionScreen> {
             label: 'Confirm Area — $_selectedArea ($_selectedRadius)',
             onPressed: () {
               state.setArea(_selectedArea, _selectedRadius);
-              Navigator.pushNamedAndRemoveUntil(
-                context,
-                AppRoutes.feed,
-                (r) => false,
-              );
+              if (widget.launchFlow || !Navigator.canPop(context)) {
+                Navigator.pushNamedAndRemoveUntil(
+                  context,
+                  AppRoutes.feed,
+                  (r) => false,
+                );
+              } else {
+                Navigator.pop(context, true);
+              }
             },
           ),
         ),

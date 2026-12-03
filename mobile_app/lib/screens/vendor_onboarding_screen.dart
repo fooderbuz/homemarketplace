@@ -80,9 +80,12 @@ class _VendorOnboardingScreenState extends State<VendorOnboardingScreen> {
                       upiId: _upiCtrl.text.trim(),
                       category: _isFood ? 'Homemade Food' : 'Handmade Craft',
                     );
-                    Navigator.pushReplacementNamed(
+                    Navigator.pushNamedAndRemoveUntil(
                       context,
-                      AppRoutes.vendorDashboard,
+                      state.vendorStatus == VendorStatus.approved
+                          ? AppRoutes.vendorDashboard
+                          : AppRoutes.vendorPending,
+                      (r) => false,
                     );
                   },
                 ),
@@ -134,14 +137,27 @@ class _VendorOnboardingScreenState extends State<VendorOnboardingScreen> {
           ),
           const SizedBox(height: AppSpacing.xs),
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                '1. SHOP & ZONE',
-                style: AppTypography.labelSm(color: AppColors.primary),
+              Expanded(
+                child: Text(
+                  '1. SHOP & ZONE',
+                  style: AppTypography.labelSm(color: AppColors.primary),
+                ),
               ),
-              Text('2. VERIFICATION', style: AppTypography.labelSm()),
-              Text('3. UPI PAYOUT', style: AppTypography.labelSm()),
+              Expanded(
+                child: Text(
+                  '2. VERIFICATION',
+                  textAlign: TextAlign.center,
+                  style: AppTypography.labelSm(),
+                ),
+              ),
+              Expanded(
+                child: Text(
+                  '3. UPI PAYOUT',
+                  textAlign: TextAlign.end,
+                  style: AppTypography.labelSm(),
+                ),
+              ),
             ],
           ),
 
@@ -235,6 +251,51 @@ class _VendorOnboardingScreenState extends State<VendorOnboardingScreen> {
             ],
           ),
 
+          const SizedBox(height: AppSpacing.sm),
+
+          // Seller Plan
+          WireframeCard(
+            onTap: () => Navigator.pushNamed(context, AppRoutes.sellerPlans),
+            color: AppColors.secondaryContainer,
+            borderColor: AppColors.primary,
+            padding: const EdgeInsets.all(AppSpacing.sm),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.workspace_premium_outlined,
+                  color: AppColors.primary,
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'SELLER PLAN',
+                        style: AppTypography.labelSm(
+                          color: AppColors.onSecondaryContainer,
+                        ),
+                      ),
+                      Text(
+                        '${state.sellerPlan} selected',
+                        style: AppTypography.titleMd(
+                          color: AppColors.onSecondaryContainer,
+                        ),
+                      ),
+                      Text(
+                        'Compare plans and choose what fits your storefront.',
+                        style: AppTypography.bodySm(
+                          color: AppColors.onSecondaryContainer,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right, color: AppColors.primary),
+              ],
+            ),
+          ),
+
           const SizedBox(height: AppSpacing.md),
 
           // Pickup Address & Range
@@ -247,8 +308,14 @@ class _VendorOnboardingScreenState extends State<VendorOnboardingScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('Pickup Address & Range',
-                        style: AppTypography.titleMd()),
+                    Expanded(
+                      child: Text(
+                        'Pickup Address & Range',
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTypography.titleMd(),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
                     Text('KARNATAKA', style: AppTypography.labelSm()),
                   ],
                 ),
@@ -305,8 +372,14 @@ class _VendorOnboardingScreenState extends State<VendorOnboardingScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text('Default Delivery Range',
-                              style: AppTypography.labelLg()),
+                          Expanded(
+                            child: Text(
+                              'Default Delivery Range',
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTypography.labelLg(),
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.xs),
                           Text(
                             '${_rangeKm.round()} KM RADIUS',
                             style: AppTypography.labelSm(

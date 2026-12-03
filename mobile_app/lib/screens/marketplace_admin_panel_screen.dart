@@ -13,7 +13,8 @@ class MarketplaceAdminPanelScreen extends StatefulWidget {
 
 class _MarketplaceAdminPanelScreenState
     extends State<MarketplaceAdminPanelScreen> {
-  int _tabIndex = 0; // 0: Approvals, 1: Listings, 2: Reports
+  int _navIndex = 0; // 0: Overview, 1: Vendors, 2: Catalog, 3: Zones
+  int _tabIndex = 0; // 0: Approvals, 1: Listings, 2: Reports, 3: Zones
 
   @override
   Widget build(BuildContext context) {
@@ -24,7 +25,7 @@ class _MarketplaceAdminPanelScreenState
       appBar: ContextualHeader(
         title: 'Homemade Admin',
         subtitle: 'Bengaluru, Karnataka · 5 Active Zones',
-        trailingBadge: 'OPS',
+        trailingBadge: 'ADMIN',
         onBack: () => Navigator.maybePop(context),
       ),
       bottomNavigationBar: Container(
@@ -43,32 +44,38 @@ class _MarketplaceAdminPanelScreenState
                 _AdminNavTile(
                   icon: Icons.admin_panel_settings,
                   label: 'Overview',
-                  active: true,
-                  onTap: () => setState(() => _tabIndex = 0),
+                  active: _navIndex == 0,
+                  onTap: () => setState(() {
+                    _navIndex = 0;
+                    _tabIndex = 0;
+                  }),
                 ),
                 _AdminNavTile(
                   icon: Icons.groups_outlined,
                   label: 'Vendors',
-                  active: false,
-                  onTap: () =>
-                      Navigator.pushNamed(context, AppRoutes.vendorProfile),
+                  active: _navIndex == 1,
+                  onTap: () => setState(() {
+                    _navIndex = 1;
+                    _tabIndex = 0;
+                  }),
                 ),
                 _AdminNavTile(
                   icon: Icons.inventory_2_outlined,
                   label: 'Catalog',
-                  active: false,
-                  onTap: () => Navigator.pushNamedAndRemoveUntil(
-                    context,
-                    AppRoutes.feed,
-                    (r) => false,
-                  ),
+                  active: _navIndex == 2,
+                  onTap: () => setState(() {
+                    _navIndex = 2;
+                    _tabIndex = 1;
+                  }),
                 ),
                 _AdminNavTile(
                   icon: Icons.map_outlined,
                   label: 'Zones',
-                  active: false,
-                  onTap: () =>
-                      Navigator.pushNamed(context, AppRoutes.location),
+                  active: _navIndex == 3,
+                  onTap: () => setState(() {
+                    _navIndex = 3;
+                    _tabIndex = 3;
+                  }),
                 ),
               ],
             ),
@@ -257,7 +264,7 @@ class _MarketplaceAdminPanelScreenState
               ),
               const SizedBox(height: AppSpacing.sm),
             ]
-          else
+          else if (_tabIndex == 2)
             Column(
               children: const [
                 WireframeCard(
@@ -300,6 +307,43 @@ class _MarketplaceAdminPanelScreenState
                   ),
                 ),
               ],
+            )
+          else
+            Column(
+              children: [
+                for (final zone in state.neighborhoods) ...[
+                  WireframeCard(
+                    padding: const EdgeInsets.all(AppSpacing.sm),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.location_on_outlined,
+                          size: 20,
+                          color: AppColors.primary,
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(zone.name, style: AppTypography.titleMd()),
+                              Text(
+                                '${zone.pincode} · ${zone.activeMakers} active makers',
+                                style: AppTypography.bodySm(),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Text(
+                          '${zone.distanceKm} km',
+                          style: AppTypography.labelSm(),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                ],
+              ],
             ),
 
           const SizedBox(height: AppSpacing.sm),
@@ -329,6 +373,21 @@ class _MarketplaceAdminPanelScreenState
                 ),
               ],
             ),
+          ),
+
+          const SizedBox(height: AppSpacing.md),
+
+          SecondaryButton(
+            icon: Icons.logout,
+            label: 'Sign Out',
+            onPressed: () {
+              state.signOut();
+              Navigator.pushNamedAndRemoveUntil(
+                context,
+                AppRoutes.login,
+                (r) => false,
+              );
+            },
           ),
         ],
       ),

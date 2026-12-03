@@ -5,8 +5,13 @@ import '../widgets/wireframe_widgets.dart';
 
 class DeliveryStatusScreen extends StatelessWidget {
   final String? orderId;
+  final bool fromVendor;
 
-  const DeliveryStatusScreen({super.key, this.orderId});
+  const DeliveryStatusScreen({
+    super.key,
+    this.orderId,
+    this.fromVendor = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -25,11 +30,17 @@ class DeliveryStatusScreen extends StatelessWidget {
         title: 'Delivery Status',
         subtitle: 'ORDER #${order.id}',
         trailingBadge: order.status,
-        onBack: () => Navigator.pushNamedAndRemoveUntil(
-          context,
-          AppRoutes.profile,
-          (r) => false,
-        ),
+        onBack: () {
+          if (Navigator.canPop(context)) {
+            Navigator.pop(context);
+          } else {
+            Navigator.pushNamedAndRemoveUntil(
+              context,
+              fromVendor ? AppRoutes.vendorDashboard : AppRoutes.feed,
+              (r) => false,
+            );
+          }
+        },
       ),
       child: ListView(
         padding: const EdgeInsets.all(AppSpacing.pageMargin),
@@ -212,10 +223,12 @@ class DeliveryStatusScreen extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.sm),
           PrimaryButton(
-            label: 'Back to Discover Feed',
+            label: fromVendor
+                ? 'Back to Vendor Dashboard'
+                : 'Back to Discover Feed',
             onPressed: () => Navigator.pushNamedAndRemoveUntil(
               context,
-              AppRoutes.feed,
+              fromVendor ? AppRoutes.vendorDashboard : AppRoutes.feed,
               (r) => false,
             ),
           ),

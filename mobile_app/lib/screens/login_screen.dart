@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/route_access.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/wireframe_widgets.dart';
@@ -14,6 +15,7 @@ class _LoginScreenState extends State<LoginScreen> {
   int _authTab = 0; // 0: Email & Password, 1: Phone (+91 OTP)
   bool _obscurePassword = true;
   bool _otpSent = false;
+  UserRole _selectedRole = UserRole.buyer;
 
   final _emailController =
       TextEditingController(text: 'meera.nair@bengaluru.in');
@@ -32,8 +34,22 @@ class _LoginScreenState extends State<LoginScreen> {
 
   void _completeSignIn() {
     final state = AppStateScope.of(context);
-    state.signIn(email: _emailController.text);
-    Navigator.pushNamed(context, AppRoutes.location);
+    state.signIn(email: _emailController.text, role: _selectedRole);
+
+    if (_selectedRole == UserRole.vendor) {
+      Navigator.pushNamedAndRemoveUntil(
+        context,
+        roleHomeRoute(state),
+        (r) => false,
+      );
+    } else {
+      Navigator.pushNamedAndRemoveUntil(
+        context,
+        AppRoutes.location,
+        (r) => false,
+        arguments: true,
+      );
+    }
   }
 
   @override
@@ -81,6 +97,43 @@ class _LoginScreenState extends State<LoginScreen> {
             Text(
               'Sign in to order local homemade goods or manage your shop.',
               style: AppTypography.bodyMd(color: AppColors.onSurfaceVariant),
+            ),
+
+            const SizedBox(height: AppSpacing.md),
+
+            // Account Type
+            Text('Sign in as', style: AppTypography.labelLg()),
+            const SizedBox(height: AppSpacing.xs),
+            Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceContainerLowest,
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                border: Border.all(color: AppColors.outlineVariant),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _RoleChoice(
+                      icon: Icons.shopping_bag_outlined,
+                      label: 'Buyer',
+                      selected: _selectedRole == UserRole.buyer,
+                      onTap: () =>
+                          setState(() => _selectedRole = UserRole.buyer),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: _RoleChoice(
+                      icon: Icons.storefront_outlined,
+                      label: 'Vendor',
+                      selected: _selectedRole == UserRole.vendor,
+                      onTap: () =>
+                          setState(() => _selectedRole = UserRole.vendor),
+                    ),
+                  ),
+                ],
+              ),
             ),
 
             const SizedBox(height: AppSpacing.md),
@@ -271,7 +324,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   GestureDetector(
                     onTap: () => Navigator.pushNamed(
                       context,
-                      AppRoutes.vendorOnboarding,
+                      AppRoutes.signUp,
                     ),
                     child: Text(
                       'Create Account',
@@ -280,6 +333,27 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                 ],
+              ),
+            ),
+
+            const SizedBox(height: AppSpacing.sm),
+
+            TextButton(
+              onPressed: () {
+                final state = AppStateScope.of(context);
+                state.signIn(
+                  email: 'admin@homemade.in',
+                  role: UserRole.admin,
+                );
+                Navigator.pushNamedAndRemoveUntil(
+                  context,
+                  AppRoutes.adminPanel,
+                  (r) => false,
+                );
+              },
+              child: Text(
+                'Open Admin Demo',
+                style: AppTypography.labelSm(color: AppColors.onSurfaceVariant),
               ),
             ),
           ],
@@ -322,6 +396,52 @@ class _AuthTab extends StatelessWidget {
               color: selected ? AppColors.onSurface : AppColors.onSurfaceVariant,
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RoleChoice extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _RoleChoice({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AppRadius.sm),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs + 2),
+        decoration: BoxDecoration(
+          color: selected ? AppColors.primary : Colors.transparent,
+          borderRadius: BorderRadius.circular(AppRadius.sm),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              icon,
+              size: 18,
+              color: selected ? AppColors.onPrimary : AppColors.onSurface,
+            ),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: AppTypography.labelLg(
+                color: selected ? AppColors.onPrimary : AppColors.onSurface,
+              ),
+            ),
+          ],
         ),
       ),
     );

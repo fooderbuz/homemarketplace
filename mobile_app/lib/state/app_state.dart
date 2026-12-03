@@ -19,6 +19,12 @@ class AppImages {
   static const String makerAvatar = 'assets/images/avatars/elena-morales.jpg';
 }
 
+/// Account type selected at sign-up. Values match the backend `user.role` column.
+enum UserRole { buyer, vendor, admin }
+
+/// Lifecycle of a vendor storefront after sign-up.
+enum VendorStatus { none, pending, approved }
+
 class AppState extends ChangeNotifier {
   AppState({CatalogRepository? catalogRepository})
       : _catalogRepository = catalogRepository ?? CatalogRepository(ApiClient());
@@ -66,8 +72,12 @@ class AppState extends ChangeNotifier {
 
   // User / Auth state
   bool isSignedIn = false;
+  UserRole userRole = UserRole.buyer;
+  VendorStatus vendorStatus = VendorStatus.none;
+  String? currentVendorApplicationId;
   String userName = 'Meera Nair';
   String userEmail = 'meera.nair@bengaluru.in';
+  String userPhone = '+91 98450 12345';
   String deliveryAddress = '248, 100 Feet Rd, Indiranagar';
   String deliveryCityPin = 'Bengaluru, Karnataka 560038';
 
@@ -86,6 +96,9 @@ class AppState extends ChangeNotifier {
   String vendorStreet = '100 Feet Road, Indiranagar';
   int vendorRangeKm = 5;
   String vendorUpiId = 'hearthcrumb@okaxis';
+  String sellerPlan = 'Free Plan';
+  int sellerPlanMonthlyInr = 0;
+  bool sellerPlanYearly = false;
 
   // Saved & Followed IDs
   final Set<String> savedItemIds = {'item-sourdough'};
@@ -444,6 +457,25 @@ class AppState extends ChangeNotifier {
   }
 
   int get cartTotalInr => cartSubtotalInr + cartDeliveryFeeInr;
+
+  bool get isBuyer => userRole == UserRole.buyer;
+  bool get isVendor => userRole == UserRole.vendor;
+  bool get isAdmin => userRole == UserRole.admin;
+
+  String get roleLabel => switch (userRole) {
+        UserRole.buyer => 'BUYER',
+        UserRole.vendor => 'VENDOR',
+        UserRole.admin => 'ADMIN',
+      };
+
+  VendorApplication? get currentVendorApplication {
+    final id = currentVendorApplicationId;
+    if (id == null) return null;
+    for (final application in vendorApplications) {
+      if (application.id == id) return application;
+    }
+    return null;
+  }
 
   OrderRecord get latestBuyerOrder => orders.first;
 
@@ -879,16 +911,38 @@ class AppState extends ChangeNotifier {
   }
 
   // Actions
-  void signIn({String? email}) {
+  void signIn({String? email, UserRole role = UserRole.buyer}) {
     isSignedIn = true;
+    userRole = role;
     if (email != null && email.trim().isNotEmpty) {
       userEmail = email.trim();
     }
     notifyListeners();
   }
 
+  void signUp({
+    required String name,
+    required String email,
+    required String phone,
+    required UserRole role,
+  }) {
+    isSignedIn = true;
+    userRole = role;
+    if (name.trim().isNotEmpty) userName = name.trim();
+    if (email.trim().isNotEmpty) userEmail = email.trim();
+    if (phone.trim().isNotEmpty) userPhone = phone.trim();
+    vendorStatus = VendorStatus.none;
+    currentVendorApplicationId = null;
+    notifyListeners();
+  }
+
   void signOut() {
     isSignedIn = false;
+    userRole = UserRole.buyer;
+    cart.clear();
+    savedItemIds.clear();
+    showSavedOnly = false;
+    activeCategoryFilter = null;
     notifyListeners();
   }
 
@@ -1087,10 +1141,10 @@ class AppState extends ChangeNotifier {
     vendorStreet = street;
     vendorRangeKm = rangeKm;
     vendorUpiId = upiId;
-    vendorApplications.insert(
-      0,
-      VendorApplication(
-        id: 'app-${DateTime.now().millisecondsSinceEpoch}',
+
+    VendorApplication buildApplication(String id, {bool approved = false}) {
+      return VendorApplication(
+        id: id,
         shopName: shopName,
         ownerName: userName,
         category: category,
@@ -1101,13 +1155,45 @@ class AppState extends ChangeNotifier {
         verificationSummary:
             'Category: $category · Maker: $userName · UPI: $upiId',
         imageUrl: AppImages.sourdough,
-      ),
-    );
+        approved: approved,
+      );
+    }
+
+    final existing = currentVendorApplication;
+    if (vendorStatus == VendorStatus.approved && existing != null) {
+      final updated = buildApplication(existing.id, approved: true);
+      final index = vendorApplications.indexWhere((a) => a.id == existing.id);
+      if (index >= 0) {
+        vendorApplications[index] = updated;
+      } else {
+        vendorApplications.insert(0, updated);
+      }
+      userRole = UserRole.vendor;
+      currentVendorApplicationId = updated.id;
+    } else {
+      final application =
+          buildApplication('app-${DateTime.now().millisecondsSinceEpoch}');
+      vendorApplications.insert(0, application);
+      userRole = UserRole.vendor;
+      vendorStatus = VendorStatus.pending;
+      currentVendorApplicationId = application.id;
+    }
     notifyListeners();
   }
 
   void toggleVendorShopOpen() {
     vendorShopOpen = !vendorShopOpen;
+    notifyListeners();
+  }
+
+  void selectSellerPlan(
+    String plan,
+    int monthlyInr, {
+    bool yearly = false,
+  }) {
+    sellerPlan = plan;
+    sellerPlanMonthlyInr = monthlyInr;
+    sellerPlanYearly = yearly;
     notifyListeners();
   }
 
@@ -1145,10 +1231,52 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  void updateVendorProduct({
+    required String itemId,
+    required String title,
+    required String category,
+    required ItemDepartment department,
+    required int priceInr,
+    required int stock,
+    required String description,
+    required int rangeKm,
+    required bool deliveryAvailable,
+    required String imageUrl,
+  }) {
+    final index = items.indexWhere((item) => item.id == itemId);
+    if (index < 0) return;
+    final existing = items[index];
+    items[index] = MarketplaceItem(
+      id: existing.id,
+      title: title,
+      category: category,
+      department: department,
+      vendorId: existing.vendorId,
+      vendorName: existing.vendorName,
+      distanceKm: existing.distanceKm,
+      priceInr: priceInr,
+      rating: existing.rating,
+      reviewCount: existing.reviewCount,
+      stock: stock,
+      weightOrSpec: '$rangeKm km zone',
+      description: description,
+      ingredientsOrCare: description,
+      imageUrl: imageUrl,
+      pickupToday: existing.pickupToday,
+      deliveryAvailable: deliveryAvailable,
+      deliveryFeeInr: existing.deliveryFeeInr,
+      pickupWindow: existing.pickupWindow,
+    );
+    notifyListeners();
+  }
+
   void approveVendorApplication(String id) {
     final idx = vendorApplications.indexWhere((a) => a.id == id);
     if (idx < 0) return;
     vendorApplications[idx].approved = true;
+    if (currentVendorApplicationId == id) {
+      vendorStatus = VendorStatus.approved;
+    }
     notifyListeners();
   }
 

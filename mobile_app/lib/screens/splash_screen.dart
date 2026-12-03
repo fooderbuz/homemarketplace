@@ -1,10 +1,35 @@
 import 'package:flutter/material.dart';
+import '../core/route_access.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/wireframe_widgets.dart';
 
-class SplashScreen extends StatelessWidget {
+class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
+
+  @override
+  State<SplashScreen> createState() => _SplashScreenState();
+}
+
+class _SplashScreenState extends State<SplashScreen> {
+  bool _redirected = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _redirected) return;
+      final state = AppStateScope.of(context);
+      if (state.isSignedIn) {
+        _redirected = true;
+        Navigator.pushNamedAndRemoveUntil(
+          context,
+          roleHomeRoute(state),
+          (r) => false,
+        );
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -146,8 +171,11 @@ class SplashScreen extends StatelessWidget {
                   const SizedBox(height: AppSpacing.sm),
                   SecondaryButton(
                     label: 'Browse Local Makers',
-                    onPressed: () =>
-                        Navigator.pushNamed(context, AppRoutes.location),
+                    onPressed: () => Navigator.pushNamed(
+                      context,
+                      AppRoutes.location,
+                      arguments: true,
+                    ),
                   ),
                 ],
               ),
